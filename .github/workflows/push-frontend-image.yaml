@@ -49,7 +49,7 @@ jobs:
           tags: ${{ steps.image_name.outputs.name }}:${{ github.sha }}
           # App runtime parameters must be supplied as build args so they can be baked in to the image
           build-args: |
-            VITE_API_URL=${{ vars.VITE_API_URL }}
+            VITE_API_URL=https://api.hikelog.tylerwon.com/api/v1
           # Reuse image layers stored from earlier builds
           cache-from: type=gha
           # Write image layers back into the Actions cache after build is complete
