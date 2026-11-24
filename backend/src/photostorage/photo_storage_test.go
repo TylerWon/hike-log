@@ -53,10 +53,19 @@ func (suite *photoStorageTestSuite) TestNew_ReturnsErrorWhenExternalEndpointURLI
 	suite.Require().Error(err)
 }
 
+func (suite *photoStorageTestSuite) TestNew_ReturnsErrorWhenCloudFrontDomainIsEmptyInNonLocalEnvironment() {
+	testConfig := testutils.NewTestConfig()
+	testConfig.Env = "production"
+	testConfig.AWS.CloudFront.Domain = ""
+	_, err := photostorage.New(nil, testConfig.Env, testConfig.AWS)
+	suite.Require().Error(err)
+}
+
 func (suite *photoStorageTestSuite) TestNew_AllowsEmptyExternalEndpointURLInNonLocalEnvironment() {
 	testConfig := testutils.NewTestConfig()
 	testConfig.Env = "production"
 	testConfig.AWS.ExternalEndpointURL = ""
+	testConfig.AWS.CloudFront.Domain = "d111111abcdef8.cloudfront.net"
 	storage, err := photostorage.New(nil, testConfig.Env, testConfig.AWS)
 	suite.Require().NoError(err)
 	suite.Require().NotNil(storage)
@@ -194,21 +203,15 @@ func (suite *photoStorageTestSuite) TestGetPhotoObjectKey_ReturnsObjectKeyFromPa
 	suite.Require().Equal(objectKey, actual)
 }
 
-func (suite *photoStorageTestSuite) TestGetPhotoObjectKey_ReturnsObjectKeyFromVirtualHostStyleURLWhenInNonLocalEnvironment() {
+func (suite *photoStorageTestSuite) TestGetPhotoObjectKey_ReturnsObjectKeyFromCloudFrontURLWhenInNonLocalEnvironment() {
 	testConfig := testutils.NewTestConfig()
 	testConfig.Env = "production"
-	testConfig.AWS.S3.BucketName = "bucket"
-	testConfig.AWS.Region = "us-east-1"
+	testConfig.AWS.CloudFront.Domain = "cdn.example.com"
 
 	storage := testutils.NewPhotoStorage(suite.T(), nil, testConfig.Env, testConfig.AWS)
 
 	objectKey := storage.CreatePhotoObjectKey(1)
-	objectURL := fmt.Sprintf(
-		"https://%s.s3.%s.amazonaws.com/%s",
-		testConfig.AWS.S3.BucketName,
-		testConfig.AWS.Region,
-		objectKey,
-	)
+	objectURL := fmt.Sprintf("https://%s/%s", testConfig.AWS.CloudFront.Domain, objectKey)
 	actual := storage.GetPhotoObjectKey(objectURL)
 
 	suite.Require().Equal(objectKey, actual)
@@ -229,22 +232,16 @@ func (suite *photoStorageTestSuite) TestGetPhotoObjectURL_ReturnsPathStyleURLInL
 	suite.Require().Equal(expected, url)
 }
 
-func (suite *photoStorageTestSuite) TestGetPhotoObjectURL_ReturnsVirtualHostStyleURLInNonLocalEnvironment() {
+func (suite *photoStorageTestSuite) TestGetPhotoObjectURL_ReturnsCloudFrontURLInNonLocalEnvironment() {
 	testConfig := testutils.NewTestConfig()
 	testConfig.Env = "production"
-	testConfig.AWS.S3.BucketName = "bucket"
-	testConfig.AWS.Region = "us-east-1"
+	testConfig.AWS.CloudFront.Domain = "cdn.example.com"
 
 	storage := testutils.NewPhotoStorage(suite.T(), nil, testConfig.Env, testConfig.AWS)
 
 	objectKey := storage.CreatePhotoObjectKey(1)
 	url := storage.GetPhotoObjectURL(objectKey)
 
-	expected := fmt.Sprintf(
-		"https://%s.s3.%s.amazonaws.com/%s",
-		testConfig.AWS.S3.BucketName,
-		testConfig.AWS.Region,
-		objectKey,
-	)
+	expected := fmt.Sprintf("https://%s/%s", testConfig.AWS.CloudFront.Domain, objectKey)
 	suite.Require().Equal(expected, url)
 }

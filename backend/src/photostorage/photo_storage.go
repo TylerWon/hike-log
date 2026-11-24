@@ -48,6 +48,10 @@ func New(s3Client s3client.S3Client, env string, awsConfig config.AWSConfig) (Ph
 		if awsConfig.ExternalEndpointURL == "" {
 			return nil, errors.New("externalEndpointURL is empty in local environment")
 		}
+	} else {
+		if awsConfig.CloudFront.Domain == "" {
+			return nil, errors.New("cloudFrontDomain is empty in non-local environment")
+		}
 	}
 
 	return &photoStorageImpl{
@@ -112,21 +116,21 @@ func (p *photoStorageImpl) DoesPhotoExist(ctx context.Context, objectKey string)
 // Returns the object key from a photo object URL.
 func (p *photoStorageImpl) GetPhotoObjectKey(objectURL string) string {
 	if p.env == "local" {
-		// objectURL is in path-style for local environments
+		// objectURL is a S3 path-style URL for local environment
 		prefix := fmt.Sprintf("%s/%s/", p.awsConfig.ExternalEndpointURL, p.awsConfig.S3.BucketName)
 		return strings.TrimPrefix(objectURL, prefix)
 	}
-	// objectURL is in virtual-hosted-style for non-local environments
-	prefix := fmt.Sprintf("https://%s.s3.%s.amazonaws.com/", p.awsConfig.S3.BucketName, p.awsConfig.Region)
+	// objectURL is a CloudFront URL for non-local environments
+	prefix := fmt.Sprintf("https://%s/", p.awsConfig.CloudFront.Domain)
 	return strings.TrimPrefix(objectURL, prefix)
 }
 
 // Returns the object URL for a photo object with the given key.
 func (p *photoStorageImpl) GetPhotoObjectURL(objectKey string) string {
 	if p.env == "local" {
-		// objectURL should be path-style for local environments
+		// objectURL is a S3 path-style URL for local environment
 		return fmt.Sprintf("%s/%s/%s", p.awsConfig.ExternalEndpointURL, p.awsConfig.S3.BucketName, objectKey)
 	}
-	// objectURL should be virtual-hosted-style for non-local environments
-	return fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", p.awsConfig.S3.BucketName, p.awsConfig.Region, objectKey)
+	// objectURL is a CloudFront URL for non-local environments
+	return fmt.Sprintf("https://%s/%s", p.awsConfig.CloudFront.Domain, objectKey)
 }

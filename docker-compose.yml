@@ -76,10 +76,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       # Mounts LocalStack init script as a ready hook that runs once the container is healthy
       - ./localstack/init.sh:/etc/localstack/init/ready.d/init.sh
-      # Mounts CORS configuration file used in init script
-      - ./localstack/cors.json:/etc/localstack/init/ready.d/cors.json
-      # Mounts public read policy file used in init script
-      - ./localstack/public-read-policy.json:/etc/localstack/init/ready.d/public-read-policy.json
     healthcheck:
       test: ["CMD-SHELL", "awslocal s3api head-bucket --bucket hike-log"]
       interval: 10s

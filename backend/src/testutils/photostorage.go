@@ -31,6 +31,9 @@ func NewPhotoStorage(
 	if awsConfig.ExternalEndpointURL != "" {
 		testConfig.AWS.ExternalEndpointURL = awsConfig.ExternalEndpointURL
 	}
+	if awsConfig.CloudFront.Domain != "" {
+		testConfig.AWS.CloudFront.Domain = awsConfig.CloudFront.Domain
+	}
 
 	photoStorage, err := photostorage.New(s3Client, testConfig.Env, testConfig.AWS)
 	if err != nil {

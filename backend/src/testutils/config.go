@@ -20,6 +20,9 @@ var testConfig = config.Config{
 		Region:              "us-east-1",
 		EndpointURL:         "http://localstack:4566",
 		ExternalEndpointURL: "http://localhost:4566",
+		CloudFront: config.CloudFrontConfig{
+			Domain: "",
+		},
 		S3: config.S3Config{
 			BucketName: "hike-log-test-bucket",
 		},

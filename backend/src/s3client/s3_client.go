@@ -109,7 +109,7 @@ func New(env string, awsConfig config.AWSConfig) (S3Client, error) {
 			// Docker DNS cannot resolve default virtual-hosted-style addresses so use path-style instead
 			o.UsePathStyle = true
 
-			// Override default AWS API endpoint used by the client to be endpointURL (ex. "localstack:4566").
+			// Override default AWS API endpoint used by the client to be endpointURL (i.e. "localstack:4566").
 			// This ensures client interacts with LocalStack and not the true AWS API.
 			o.BaseEndpoint = aws.String(awsConfig.EndpointURL)
 		})
@@ -119,7 +119,7 @@ func New(env string, awsConfig config.AWSConfig) (S3Client, error) {
 			o.UsePathStyle = true
 
 			// Override default AWS API endpoint used by the presignClient to be externalEndpointURL
-			// (ex. "localhost:4566"). This ensures presignClient interacts with LocalStack and not the true AWS API
+			// (i.e. "localhost:4566"). This ensures presignClient interacts with LocalStack and not the true AWS API
 			// and that this endpoint is used in the presign URLs it creates.
 			//
 			// Only services running in Docker know how to resolve the "localstack" hostname. Since presign URLs are

@@ -36,8 +36,16 @@ type AWSConfig struct {
 	ExternalEndpointURL string
 	// (In local environment only) The AWS API endpoint.
 	EndpointURL string
-	// S3 configuration
+	// CloudFront configuration.
+	CloudFront CloudFrontConfig
+	// S3 configuration.
 	S3 S3Config
+}
+
+// CloudFrontConfig stores all AWS CloudFront related configuration.
+type CloudFrontConfig struct {
+	// (In non-local environments only) Hostname of the CloudFront distribution that is the CDN for the S3 bucket.
+	Domain string
 }
 
 // S3Config stores all AWS S3 related configuration.
@@ -116,14 +124,20 @@ func New() (*Config, error) {
 		return nil, err
 	}
 
-	// Values required in local environment only
-	var endpointURL, externalEndpointURL string
+	var endpointURL, externalEndpointURL, cloudFrontDomain string
 	if env == "local" {
+		// Values required in local environment only
 		endpointURL, err = getEnvVar("AWS_ENDPOINT_URL")
 		if err != nil {
 			return nil, err
 		}
 		externalEndpointURL, err = getEnvVar("AWS_EXTERNAL_ENDPOINT_URL")
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		// Values required in non-local environment only
+		cloudFrontDomain, err = getEnvVar("AWS_CLOUDFRONT_DOMAIN")
 		if err != nil {
 			return nil, err
 		}
@@ -145,6 +159,9 @@ func New() (*Config, error) {
 			Region:              region,
 			EndpointURL:         endpointURL,
 			ExternalEndpointURL: externalEndpointURL,
+			CloudFront: CloudFrontConfig{
+				Domain: cloudFrontDomain,
+			},
 			S3: S3Config{
 				BucketName: bucketName,
 			},

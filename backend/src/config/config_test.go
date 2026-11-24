@@ -33,6 +33,8 @@ func setEnvVars(t *testing.T, env string) {
 	if env == "local" {
 		t.Setenv("AWS_ENDPOINT_URL", "http://localstack:4566")
 		t.Setenv("AWS_EXTERNAL_ENDPOINT_URL", "http://localhost:4566")
+	} else {
+		t.Setenv("AWS_CLOUDFRONT_DOMAIN", "d111111abcdef8.cloudfront.net")
 	}
 }
 
@@ -146,6 +148,16 @@ func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSRegionIsMissing() {
 	suite.Require().Error(err)
 }
 
+func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSCloudFrontDomainIsMissingInNonLocalEnv() {
+	setEnvVars(suite.T(), "production")
+	suite.T().Setenv("AWS_CLOUDFRONT_DOMAIN", "")
+
+	cfg, err := config.New()
+
+	suite.Require().Nil(cfg)
+	suite.Require().Error(err)
+}
+
 func (suite *configTestSuite) TestNew_ReturnsErrorWhenSessionSecretIsMissing() {
 	setEnvVars(suite.T(), "production")
 	suite.T().Setenv("SESSION_SECRET", "")
@@ -207,6 +219,9 @@ func (suite *configTestSuite) TestNew_ReturnsConfigForNonLocalEnv() {
 			Region:              "us-east-1",
 			EndpointURL:         "",
 			ExternalEndpointURL: "",
+			CloudFront: config.CloudFrontConfig{
+				Domain: "d111111abcdef8.cloudfront.net",
+			},
 			S3: config.S3Config{
 				BucketName: "hike-log-test-bucket",
 			},
@@ -241,6 +256,7 @@ func (suite *configTestSuite) TestNew_ReturnsConfigForLocalEnv() {
 			Region:              "us-east-1",
 			EndpointURL:         "http://localstack:4566",
 			ExternalEndpointURL: "http://localhost:4566",
+			CloudFront:          config.CloudFrontConfig{},
 			S3: config.S3Config{
 				BucketName: "hike-log-test-bucket",
 			},
