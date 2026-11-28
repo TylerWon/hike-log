@@ -83,15 +83,15 @@ func New(env string, awsConfig config.AWSConfig) (S3Client, error) {
 		return nil, errors.New("secretAccessKey is empty")
 	} else if awsConfig.Region == "" {
 		return nil, errors.New("region is empty")
+	} else if awsConfig.EndpointURL == "" {
+		return nil, errors.New("endpointURL is empty")
 	} else if awsConfig.S3.BucketName == "" {
 		return nil, errors.New("bucketName is empty")
 	}
 
 	if env == "local" {
-		if awsConfig.EndpointURL == "" {
-			return nil, errors.New("endpointURL is empty in local environment")
-		} else if awsConfig.ExternalEndpointURL == "" {
-			return nil, errors.New("externalEndpointURL is empty in local environment")
+		if awsConfig.HostEndpointURL == "" {
+			return nil, errors.New("hostEndpointURL is empty in local environment")
 		}
 	}
 
@@ -109,8 +109,8 @@ func New(env string, awsConfig config.AWSConfig) (S3Client, error) {
 			// Docker DNS cannot resolve default virtual-hosted-style addresses so use path-style instead
 			o.UsePathStyle = true
 
-			// Override default AWS API endpoint used by the client to be endpointURL (i.e. "localstack:4566").
-			// This ensures client interacts with LocalStack and not the true AWS API.
+			// Use EndpointURL (i.e. "http://localstack:4566") as the AWS API endpoint. This ensures client interacts
+			// with LocalStack and not the true AWS API.
 			o.BaseEndpoint = aws.String(awsConfig.EndpointURL)
 		})
 
@@ -118,19 +118,19 @@ func New(env string, awsConfig config.AWSConfig) (S3Client, error) {
 			// Docker DNS cannot resolve default virtual-hosted-style addresses so use path-style instead
 			o.UsePathStyle = true
 
-			// Override default AWS API endpoint used by the presignClient to be externalEndpointURL
-			// (i.e. "localhost:4566"). This ensures presignClient interacts with LocalStack and not the true AWS API
-			// and that this endpoint is used in the presign URLs it creates.
-			//
-			// Only services running in Docker know how to resolve the "localstack" hostname. Since presign URLs are
-			// used in the browser, they cannot contain that hostname. As a result, "localhost:4566" should be used
-			// instead as it is accessible by the host machine and maps to the LocalStack Docker service via port-
-			// forwarding.
-			o.BaseEndpoint = aws.String(awsConfig.ExternalEndpointURL)
+			// Use HostEndpointURL (i.e. "http://localhost:4566") as the AWS API endpoint. This ensures presignClient
+			// interacts with LocalStack and not the true AWS API. This endpoint is accessible by the host via port-
+			// forwarding (unlike EndpointURL), which allows the presign URLs created by this client to be used in the
+			// host's browser.
+			o.BaseEndpoint = aws.String(awsConfig.HostEndpointURL)
 		})
 		presignClient = s3Sdk.NewPresignClient(presignS3Client)
 	} else {
-		client = s3Sdk.NewFromConfig(cfg)
+		// Use EndpointURL as the AWS API endpoint. This ensures client and presignClient interact with the desired
+		// AWS API (ex. Cloudflare R2).
+		client = s3Sdk.NewFromConfig(cfg, func(o *s3Sdk.Options) {
+			o.BaseEndpoint = aws.String(awsConfig.EndpointURL)
+		})
 		presignClient = s3Sdk.NewPresignClient(client)
 	}
 

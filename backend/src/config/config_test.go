@@ -24,18 +24,14 @@ func setEnvVars(t *testing.T, env string) {
 	t.Setenv("DB_USER", "postgres")
 	t.Setenv("DB_PASSWORD", "password")
 	t.Setenv("AWS_S3_BUCKET_NAME", "hike-log-test-bucket")
+	t.Setenv("AWS_S3_BUCKET_PUBLIC_URL", "http://localhost:4566/hike-log")
 	t.Setenv("AWS_ACCESS_KEY_ID", "localstack")
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "localstack")
 	t.Setenv("AWS_REGION", "us-east-1")
+	t.Setenv("AWS_ENDPOINT_URL", "http://localstack:4566")
+	t.Setenv("AWS_HOST_ENDPOINT_URL", "http://localhost:4566")
 	t.Setenv("SESSION_SECRET", "vDuTmQE8HJj_SsRT32y8Wz8yH97FoRCT5VUiNJlfsGI")
 	t.Setenv("ADMIN_PASSWORD_HASH", "$2a$10$haTJ.11uqjdIRUD4yxMSt.HfJiOL9.WjyjH1D2C.qv8okP0c0wuXC")
-
-	if env == "local" {
-		t.Setenv("AWS_ENDPOINT_URL", "http://localstack:4566")
-		t.Setenv("AWS_EXTERNAL_ENDPOINT_URL", "http://localhost:4566")
-	} else {
-		t.Setenv("AWS_CLOUDFRONT_DOMAIN", "d111111abcdef8.cloudfront.net")
-	}
 }
 
 func (suite *configTestSuite) TestNew_ReturnsErrorWhenEnvIsMissing() {
@@ -118,6 +114,16 @@ func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSS3BucketNameIsMissing()
 	suite.Require().Error(err)
 }
 
+func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSS3BucketPublicURLIsMissing() {
+	setEnvVars(suite.T(), "production")
+	suite.T().Setenv("AWS_S3_BUCKET_PUBLIC_URL", "")
+
+	cfg, err := config.New()
+
+	suite.Require().Nil(cfg)
+	suite.Require().Error(err)
+}
+
 func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSAccessKeyIDIsMissing() {
 	setEnvVars(suite.T(), "production")
 	suite.T().Setenv("AWS_ACCESS_KEY_ID", "")
@@ -148,9 +154,9 @@ func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSRegionIsMissing() {
 	suite.Require().Error(err)
 }
 
-func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSCloudFrontDomainIsMissingInNonLocalEnv() {
+func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSEndpointURLIsMissing() {
 	setEnvVars(suite.T(), "production")
-	suite.T().Setenv("AWS_CLOUDFRONT_DOMAIN", "")
+	suite.T().Setenv("AWS_ENDPOINT_URL", "")
 
 	cfg, err := config.New()
 
@@ -178,19 +184,9 @@ func (suite *configTestSuite) TestNew_ReturnsErrorWhenAdminPasswordHashIsMissing
 	suite.Require().Error(err)
 }
 
-func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSEndpointURLIsMissingInLocalEnv() {
+func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSHostEndpointURLIsMissingInLocalEnv() {
 	setEnvVars(suite.T(), "local")
-	suite.T().Setenv("AWS_ENDPOINT_URL", "")
-
-	cfg, err := config.New()
-
-	suite.Require().Nil(cfg)
-	suite.Require().Error(err)
-}
-
-func (suite *configTestSuite) TestNew_ReturnsErrorWhenAWSExternalEndpointURLIsMissingInLocalEnv() {
-	setEnvVars(suite.T(), "local")
-	suite.T().Setenv("AWS_EXTERNAL_ENDPOINT_URL", "")
+	suite.T().Setenv("AWS_HOST_ENDPOINT_URL", "")
 
 	cfg, err := config.New()
 
@@ -214,16 +210,14 @@ func (suite *configTestSuite) TestNew_ReturnsConfigForNonLocalEnv() {
 			DBPassword: "password",
 		},
 		AWS: config.AWSConfig{
-			AccessKeyID:         "localstack",
-			SecretAccessKey:     "localstack",
-			Region:              "us-east-1",
-			EndpointURL:         "",
-			ExternalEndpointURL: "",
-			CloudFront: config.CloudFrontConfig{
-				Domain: "d111111abcdef8.cloudfront.net",
-			},
+			AccessKeyID:     "localstack",
+			SecretAccessKey: "localstack",
+			Region:          "us-east-1",
+			EndpointURL:     "http://localstack:4566",
+			HostEndpointURL: "",
 			S3: config.S3Config{
-				BucketName: "hike-log-test-bucket",
+				BucketName:      "hike-log-test-bucket",
+				BucketPublicURL: "http://localhost:4566/hike-log",
 			},
 		},
 		Auth: config.AuthConfig{
@@ -251,14 +245,14 @@ func (suite *configTestSuite) TestNew_ReturnsConfigForLocalEnv() {
 			DBPassword: "password",
 		},
 		AWS: config.AWSConfig{
-			AccessKeyID:         "localstack",
-			SecretAccessKey:     "localstack",
-			Region:              "us-east-1",
-			EndpointURL:         "http://localstack:4566",
-			ExternalEndpointURL: "http://localhost:4566",
-			CloudFront:          config.CloudFrontConfig{},
+			AccessKeyID:     "localstack",
+			SecretAccessKey: "localstack",
+			Region:          "us-east-1",
+			EndpointURL:     "http://localstack:4566",
+			HostEndpointURL: "http://localhost:4566",
 			S3: config.S3Config{
-				BucketName: "hike-log-test-bucket",
+				BucketName:      "hike-log-test-bucket",
+				BucketPublicURL: "http://localhost:4566/hike-log",
 			},
 		},
 		Auth: config.AuthConfig{

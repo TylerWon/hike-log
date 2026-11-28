@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/TylerWon/hike-log/backend/src/config"
 	"github.com/TylerWon/hike-log/backend/src/s3client"
 	"github.com/google/uuid"
 )
@@ -29,35 +28,19 @@ type PhotoStorage interface {
 
 // photoStorageImpl is an implementation of the PhotoStorage interface.
 type photoStorageImpl struct {
-	awsConfig config.AWSConfig
-	env       string
-	s3Client  s3client.S3Client
+	bucketPublicURL string
+	s3Client        s3client.S3Client
 }
 
 // Creates a new PhotoStorage.
-func New(s3Client s3client.S3Client, env string, awsConfig config.AWSConfig) (PhotoStorage, error) {
-	if env == "" {
-		return nil, errors.New("env is empty")
-	} else if awsConfig.S3.BucketName == "" {
-		return nil, errors.New("bucketName is empty")
-	} else if awsConfig.Region == "" {
-		return nil, errors.New("region is empty")
-	}
-
-	if env == "local" {
-		if awsConfig.ExternalEndpointURL == "" {
-			return nil, errors.New("externalEndpointURL is empty in local environment")
-		}
-	} else {
-		if awsConfig.CloudFront.Domain == "" {
-			return nil, errors.New("cloudFrontDomain is empty in non-local environment")
-		}
+func New(s3Client s3client.S3Client, bucketPublicURL string) (PhotoStorage, error) {
+	if bucketPublicURL == "" {
+		return nil, errors.New("bucketPublicURL is empty")
 	}
 
 	return &photoStorageImpl{
-		awsConfig: awsConfig,
-		env:       env,
-		s3Client:  s3Client,
+		bucketPublicURL: bucketPublicURL,
+		s3Client:        s3Client,
 	}, nil
 }
 
@@ -115,22 +98,11 @@ func (p *photoStorageImpl) DoesPhotoExist(ctx context.Context, objectKey string)
 
 // Returns the object key from a photo object URL.
 func (p *photoStorageImpl) GetPhotoObjectKey(objectURL string) string {
-	if p.env == "local" {
-		// objectURL is a S3 path-style URL for local environment
-		prefix := fmt.Sprintf("%s/%s/", p.awsConfig.ExternalEndpointURL, p.awsConfig.S3.BucketName)
-		return strings.TrimPrefix(objectURL, prefix)
-	}
-	// objectURL is a CloudFront URL for non-local environments
-	prefix := fmt.Sprintf("https://%s/", p.awsConfig.CloudFront.Domain)
+	prefix := fmt.Sprintf("%s/", p.bucketPublicURL)
 	return strings.TrimPrefix(objectURL, prefix)
 }
 
 // Returns the object URL for a photo object with the given key.
 func (p *photoStorageImpl) GetPhotoObjectURL(objectKey string) string {
-	if p.env == "local" {
-		// objectURL is a S3 path-style URL for local environment
-		return fmt.Sprintf("%s/%s/%s", p.awsConfig.ExternalEndpointURL, p.awsConfig.S3.BucketName, objectKey)
-	}
-	// objectURL is a CloudFront URL for non-local environments
-	return fmt.Sprintf("https://%s/%s", p.awsConfig.CloudFront.Domain, objectKey)
+	return fmt.Sprintf("%s/%s", p.bucketPublicURL, objectKey)
 }

@@ -36,7 +36,7 @@ func (suite *photosHandlerTestSuite) SetupSuite() {
 	suite.suiteDB = testutils.NewTestSuiteDB(suite.T())
 	suite.store = testutils.NewStore(suite.T(), suite.suiteDB.TestDB)
 	suite.s3Client = testutils.NewS3Client(suite.T(), "", config.AWSConfig{})
-	suite.photoStorage = testutils.NewPhotoStorage(suite.T(), suite.s3Client, "", config.AWSConfig{})
+	suite.photoStorage = testutils.NewPhotoStorage(suite.T(), suite.s3Client, "")
 	suite.auth = testutils.NewAuth(suite.T(), config.AuthConfig{})
 	suite.middleware = middleware.New(suite.auth)
 	suite.router = testutils.NewPhotosRouter(suite.T(),

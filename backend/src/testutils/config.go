@@ -15,16 +15,14 @@ var testConfig = config.Config{
 	},
 	// Configuration for Docker LocalStack container
 	AWS: config.AWSConfig{
-		AccessKeyID:         "localstack",
-		SecretAccessKey:     "localstack",
-		Region:              "us-east-1",
-		EndpointURL:         "http://localstack:4566",
-		ExternalEndpointURL: "http://localhost:4566",
-		CloudFront: config.CloudFrontConfig{
-			Domain: "",
-		},
+		AccessKeyID:     "localstack",
+		SecretAccessKey: "localstack",
+		Region:          "us-east-1",
+		EndpointURL:     "http://localstack:4566",
+		HostEndpointURL: "http://localhost:4566",
 		S3: config.S3Config{
-			BucketName: "hike-log-test-bucket",
+			BucketName:      "hike-log-test-bucket",
+			BucketPublicURL: "http://localhost:4566/hike-log",
 		},
 	},
 	Auth: config.AuthConfig{

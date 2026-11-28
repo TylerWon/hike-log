@@ -53,7 +53,7 @@ func main() {
 		fatal("Failed to setup S3 client", err)
 	}
 
-	photoStorage, err := photostorage.New(s3Client, cfg.Env, cfg.AWS)
+	photoStorage, err := photostorage.New(s3Client, cfg.AWS.S3.BucketPublicURL)
 	if err != nil {
 		fatal("Failed to setup photo storage", err)
 	}

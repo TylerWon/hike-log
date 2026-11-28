@@ -27,8 +27,7 @@ EOF
 )"
 awslocal s3api put-bucket-cors --bucket "${BUCKET_NAME}" --cors-configuration "${CORS_CONFIG}"
 
-# Allow public reads on S3 bucket. Prod uses CloudFront + OAC instead. LocalStack free subscription does not include 
-# CloudFront so have to make S3 bucket public.
+# Allow public reads on S3 bucket.
 BUCKET_POLICY="$(cat <<EOF
 {
   "Version": "2012-10-17",

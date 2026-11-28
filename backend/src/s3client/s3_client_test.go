@@ -50,6 +50,13 @@ func (suite *s3ClientTestSuite) TestNew_ReturnsErrorWhenRegionIsEmpty() {
 	suite.Require().Error(err)
 }
 
+func (suite *s3ClientTestSuite) TestNew_ReturnsErrorWhenEndpointURLIsEmpty() {
+	testConfig := testutils.NewTestConfig()
+	testConfig.AWS.EndpointURL = ""
+	_, err := s3client.New(testConfig.Env, testConfig.AWS)
+	suite.Require().Error(err)
+}
+
 func (suite *s3ClientTestSuite) TestNew_ReturnsErrorWhenBucketNameIsEmpty() {
 	testConfig := testutils.NewTestConfig()
 	testConfig.AWS.S3.BucketName = ""
@@ -57,18 +64,10 @@ func (suite *s3ClientTestSuite) TestNew_ReturnsErrorWhenBucketNameIsEmpty() {
 	suite.Require().Error(err)
 }
 
-func (suite *s3ClientTestSuite) TestNew_ReturnsErrorWhenEndpointURLIsEmptyInLocalEnvironment() {
+func (suite *s3ClientTestSuite) TestNew_ReturnsErrorWhenHostEndpointURLIsEmptyInLocalEnvironment() {
 	testConfig := testutils.NewTestConfig()
 	testConfig.Env = "local"
-	testConfig.AWS.EndpointURL = ""
-	_, err := s3client.New(testConfig.Env, testConfig.AWS)
-	suite.Require().Error(err)
-}
-
-func (suite *s3ClientTestSuite) TestNew_ReturnsErrorWhenExternalEndpointURLIsEmptyInLocalEnvironment() {
-	testConfig := testutils.NewTestConfig()
-	testConfig.Env = "local"
-	testConfig.AWS.ExternalEndpointURL = ""
+	testConfig.AWS.HostEndpointURL = ""
 	_, err := s3client.New(testConfig.Env, testConfig.AWS)
 	suite.Require().Error(err)
 }
@@ -101,8 +100,8 @@ func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsError
 	suite.Require().Error(err)
 }
 
-func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsPresignedRequestWithExternalEndpointWhenLocalEnvironment() {
-	awsConfig := config.AWSConfig{ExternalEndpointURL: "http://localhost:4566"}
+func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsPresignedRequestWithHostEndpointURLWhenLocalEnvironment() {
+	awsConfig := config.AWSConfig{HostEndpointURL: "http://localhost:4566"}
 	s3Client := testutils.NewS3Client(suite.T(), "local", awsConfig)
 
 	objectKey := "abc"
@@ -117,6 +116,7 @@ func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsPresi
 	// The presigned URL has dynamic values so only verify certain parts of it
 	parsedURL, err := url.Parse(request.URL)
 	suite.Require().NoError(err)
+	// Host is just the endpoint in local environment because path-style URLs are enabled
 	suite.Require().Equal("localhost:4566", parsedURL.Host)
 	suite.Require().Contains(parsedURL.Path, objectKey)
 
@@ -133,8 +133,11 @@ func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsPresi
 	suite.Require().Contains(expiresParam, "900")
 }
 
-func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsPresignedRequestWithDefaultAWSEndpointWhenNonLocalEnvironment() {
-	awsConfig := config.AWSConfig{Region: "us-east-1", S3: config.S3Config{BucketName: "bucket"}}
+func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsPresignedRequestWithEndpointURLWhenNonLocalEnvironment() {
+	awsConfig := config.AWSConfig{
+		EndpointURL: "https://12345678.r2.cloudflarestorage.com",
+		S3:          config.S3Config{BucketName: "bucket"},
+	}
 	s3Client := testutils.NewS3Client(suite.T(), "production", awsConfig)
 
 	objectKey := "abc"
@@ -149,8 +152,8 @@ func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsPresi
 	// The presigned URL has dynamic values so only verify certain parts of it
 	parsedURL, err := url.Parse(request.URL)
 	suite.Require().NoError(err)
-	expectedHost := fmt.Sprintf("%s.s3.%s.amazonaws.com", awsConfig.S3.BucketName, awsConfig.Region)
-	suite.Require().Equal(expectedHost, parsedURL.Host)
+	// Host is the bucket name + endpoint in non-local environment because virtual-hosted-style URLs are enabled
+	suite.Require().Equal("bucket.12345678.r2.cloudflarestorage.com", parsedURL.Host)
 	suite.Require().Contains(parsedURL.Path, objectKey)
 
 	parsedQueryParams, err := url.ParseQuery(parsedURL.RawQuery)

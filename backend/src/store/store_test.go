@@ -4,7 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/TylerWon/hike-log/backend/src/config"
 	"github.com/TylerWon/hike-log/backend/src/database"
 	"github.com/TylerWon/hike-log/backend/src/models"
 	"github.com/TylerWon/hike-log/backend/src/photostorage"
@@ -24,7 +23,7 @@ type storeTestSuite struct {
 func (suite *storeTestSuite) SetupSuite() {
 	suite.suiteDB = testutils.NewTestSuiteDB(suite.T())
 	suite.store = testutils.NewStore(suite.T(), suite.suiteDB.TestDB)
-	suite.photoStorage = testutils.NewPhotoStorage(suite.T(), nil, "", config.AWSConfig{})
+	suite.photoStorage = testutils.NewPhotoStorage(suite.T(), nil, "")
 }
 
 func (suite *storeTestSuite) TearDownSuite() {

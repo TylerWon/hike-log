@@ -3,7 +3,6 @@ package testutils
 import (
 	"testing"
 
-	"github.com/TylerWon/hike-log/backend/src/config"
 	"github.com/TylerWon/hike-log/backend/src/photostorage"
 	"github.com/TylerWon/hike-log/backend/src/s3client"
 )
@@ -12,30 +11,17 @@ import (
 func NewPhotoStorage(
 	t *testing.T,
 	s3Client s3client.S3Client,
-	env string,
-	awsConfig config.AWSConfig,
+	bucketPublicURL string,
 ) photostorage.PhotoStorage {
 	t.Helper()
 
 	testConfig := NewTestConfig()
 
-	if env != "" {
-		testConfig.Env = env
-	}
-	if awsConfig.S3.BucketName != "" {
-		testConfig.AWS.S3.BucketName = awsConfig.S3.BucketName
-	}
-	if awsConfig.Region != "" {
-		testConfig.AWS.Region = awsConfig.Region
-	}
-	if awsConfig.ExternalEndpointURL != "" {
-		testConfig.AWS.ExternalEndpointURL = awsConfig.ExternalEndpointURL
-	}
-	if awsConfig.CloudFront.Domain != "" {
-		testConfig.AWS.CloudFront.Domain = awsConfig.CloudFront.Domain
+	if bucketPublicURL != "" {
+		testConfig.AWS.S3.BucketPublicURL = bucketPublicURL
 	}
 
-	photoStorage, err := photostorage.New(s3Client, testConfig.Env, testConfig.AWS)
+	photoStorage, err := photostorage.New(s3Client, testConfig.AWS.S3.BucketPublicURL)
 	if err != nil {
 		t.Fatal("Failed to setup photo storage: ", err)
 	}

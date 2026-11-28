@@ -28,8 +28,8 @@ func NewS3Client(t *testing.T, env string, awsConfig config.AWSConfig) s3client.
 	if awsConfig.EndpointURL != "" {
 		testConfig.AWS.EndpointURL = awsConfig.EndpointURL
 	}
-	if awsConfig.ExternalEndpointURL != "" {
-		testConfig.AWS.ExternalEndpointURL = awsConfig.ExternalEndpointURL
+	if awsConfig.HostEndpointURL != "" {
+		testConfig.AWS.HostEndpointURL = awsConfig.HostEndpointURL
 	}
 	if awsConfig.S3.BucketName != "" {
 		testConfig.AWS.S3.BucketName = awsConfig.S3.BucketName
