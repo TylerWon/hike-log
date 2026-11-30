@@ -7,11 +7,11 @@ var testConfig = config.Config{
 	FrontendURL: "http://localhost:5173",
 	// Configuration for Docker database container
 	Database: config.DBConfig{
-		DBHost:     "db",
-		DBPort:     "5432",
-		DBName:     "hike_log_test_db",
-		DBUser:     "postgres",
-		DBPassword: "password",
+		Host:     "db",
+		Port:     "5432",
+		Name:     "hike_log_test_db",
+		User:     "postgres",
+		Password: "password",
 	},
 	// Configuration for Docker LocalStack container
 	AWS: config.AWSConfig{

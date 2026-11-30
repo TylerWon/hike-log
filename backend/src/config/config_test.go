@@ -203,11 +203,11 @@ func (suite *configTestSuite) TestNew_ReturnsConfigForNonLocalEnv() {
 		Env:         "production",
 		FrontendURL: "http://localhost:5173",
 		Database: config.DBConfig{
-			DBHost:     "db",
-			DBPort:     "5432",
-			DBName:     "hike_log_test_db",
-			DBUser:     "postgres",
-			DBPassword: "password",
+			Host:     "db",
+			Port:     "5432",
+			Name:     "hike_log_test_db",
+			User:     "postgres",
+			Password: "password",
 		},
 		AWS: config.AWSConfig{
 			AccessKeyID:     "localstack",
@@ -238,11 +238,11 @@ func (suite *configTestSuite) TestNew_ReturnsConfigForLocalEnv() {
 		Env:         "local",
 		FrontendURL: "http://localhost:5173",
 		Database: config.DBConfig{
-			DBHost:     "db",
-			DBPort:     "5432",
-			DBName:     "hike_log_test_db",
-			DBUser:     "postgres",
-			DBPassword: "password",
+			Host:     "db",
+			Port:     "5432",
+			Name:     "hike_log_test_db",
+			User:     "postgres",
+			Password: "password",
 		},
 		AWS: config.AWSConfig{
 			AccessKeyID:     "localstack",

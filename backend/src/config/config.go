@@ -51,15 +51,15 @@ type S3Config struct {
 // DBConfig stores all database related configuration.
 type DBConfig struct {
 	// The hostname of the Postgres server.
-	DBHost string
+	Host string
 	// The port of the Postgres server.
-	DBPort string
+	Port string
 	// The name of the Postgres database.
-	DBName string
+	Name string
 	// The username to access the database.
-	DBUser string
+	User string
 	// The password to access the database.
-	DBPassword string
+	Password string
 }
 
 // Constructs a Config from environment variables.
@@ -139,11 +139,11 @@ func New() (*Config, error) {
 		Env:         env,
 		FrontendURL: frontendURL,
 		Database: DBConfig{
-			DBHost:     dbHost,
-			DBPort:     dbPort,
-			DBName:     dbName,
-			DBUser:     dbUser,
-			DBPassword: dbPassword,
+			Host:     dbHost,
+			Port:     dbPort,
+			Name:     dbName,
+			User:     dbUser,
+			Password: dbPassword,
 		},
 		AWS: AWSConfig{
 			AccessKeyID:     accessKeyID,

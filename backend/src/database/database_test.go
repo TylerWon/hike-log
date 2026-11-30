@@ -20,8 +20,8 @@ func TestDatabaseTestSuite(t *testing.T) {
 
 func (suite *databaseTestSuite) TestConnect_ReturnsErrorWhenConnectionFails() {
 	dbConfig := testutils.NewTestConfig().Database
-	dbConfig.DBHost = "127.0.0.1"
-	dbConfig.DBPort = "1"
+	dbConfig.Host = "127.0.0.1"
+	dbConfig.Port = "1"
 
 	db, err := database.Connect(dbConfig)
 	suite.Require().Error(err)
@@ -30,7 +30,7 @@ func (suite *databaseTestSuite) TestConnect_ReturnsErrorWhenConnectionFails() {
 
 func (suite *databaseTestSuite) TestConnect_CreatesDatabase() {
 	dbConfig := testutils.NewTestConfig().Database
-	dbConfig.DBName = "postgres" // postgres database guaranteed to exist if database is running; same can't be said for other database
+	dbConfig.Name = "postgres" // postgres database guaranteed to exist if database is running; same can't be said for other database
 
 	db, err := database.Connect(dbConfig)
 	suite.Require().NoError(err)
@@ -46,7 +46,7 @@ func (suite *databaseTestSuite) TestClose_ReturnsErrorWhenDatabaseErrors() {
 
 func (suite *databaseTestSuite) TestClose_ClosesDatabaseConnection() {
 	dbConfig := testutils.NewTestConfig().Database
-	dbConfig.DBName = "postgres"
+	dbConfig.Name = "postgres"
 
 	db, err := database.Connect(dbConfig)
 	suite.Require().NoError(err)
@@ -64,7 +64,7 @@ func (suite *databaseTestSuite) TestPing_ReturnsErrorWhenDatabaseErrors() {
 
 func (suite *databaseTestSuite) TestPing_ReturnsNil() {
 	dbConfig := testutils.NewTestConfig().Database
-	dbConfig.DBName = "postgres"
+	dbConfig.Name = "postgres"
 
 	db, err := database.Connect(dbConfig)
 	suite.Require().NoError(err)

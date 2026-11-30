@@ -23,7 +23,7 @@ func NewTestSuiteDB(t *testing.T) *TestSuiteDB {
 	testConfig := NewTestConfig()
 
 	adminDBConfig := testConfig.Database
-	adminDBConfig.DBName = "postgres"
+	adminDBConfig.Name = "postgres"
 	adminDB, err := database.Connect(adminDBConfig)
 	if err != nil {
 		t.Fatal("Failed to connect to 'postgres' database: ", err)
@@ -31,27 +31,27 @@ func NewTestSuiteDB(t *testing.T) *TestSuiteDB {
 
 	testDBConfig := testConfig.Database
 	testSuiteName := strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
-	testDBConfig.DBName = testDBConfig.DBName + "__" + testSuiteName
+	testDBConfig.Name = testDBConfig.Name + "__" + testSuiteName
 
 	var exists int
-	result := adminDB.Raw("SELECT 1 FROM pg_database WHERE datname = ?", testDBConfig.DBName).Scan(&exists)
+	result := adminDB.Raw("SELECT 1 FROM pg_database WHERE datname = ?", testDBConfig.Name).Scan(&exists)
 	if result.Error != nil {
-		t.Fatalf("Unable to verify if old test suite database (%s) was deleted: %v", testDBConfig.DBName, result.Error)
+		t.Fatalf("Unable to verify if old test suite database (%s) was deleted: %v", testDBConfig.Name, result.Error)
 	} else if exists != 0 {
-		result := adminDB.Exec(fmt.Sprintf("DROP DATABASE %s", testDBConfig.DBName))
+		result := adminDB.Exec(fmt.Sprintf("DROP DATABASE %s", testDBConfig.Name))
 		if result.Error != nil {
-			t.Fatalf("Failed to delete old test suite database (%s): %v", testDBConfig.DBName, result.Error)
+			t.Fatalf("Failed to delete old test suite database (%s): %v", testDBConfig.Name, result.Error)
 		}
 	}
 
-	result = adminDB.Exec(fmt.Sprintf("CREATE DATABASE %s", testDBConfig.DBName))
+	result = adminDB.Exec(fmt.Sprintf("CREATE DATABASE %s", testDBConfig.Name))
 	if result.Error != nil {
-		t.Fatalf("Failed to create test suite database (%s): %v", testDBConfig.DBName, result.Error)
+		t.Fatalf("Failed to create test suite database (%s): %v", testDBConfig.Name, result.Error)
 	}
 
 	testDB, err := database.Connect(testDBConfig)
 	if err != nil {
-		t.Fatalf("Failed to connect to test suite database (%s): %v", testDBConfig.DBName, err)
+		t.Fatalf("Failed to connect to test suite database (%s): %v", testDBConfig.Name, err)
 	}
 
 	return &TestSuiteDB{
@@ -67,7 +67,7 @@ func (suiteDB *TestSuiteDB) Reset(t *testing.T) {
 
 	result := suiteDB.TestDB.Exec("TRUNCATE TABLE photos, hikes RESTART IDENTITY CASCADE")
 	if result.Error != nil {
-		t.Fatalf("Failed to reset %s database: %v", suiteDB.testDBConfig.DBName, result.Error)
+		t.Fatalf("Failed to reset %s database: %v", suiteDB.testDBConfig.Name, result.Error)
 	}
 }
 
@@ -81,11 +81,11 @@ func (suiteDB *TestSuiteDB) Teardown(t *testing.T) {
 	}
 
 	var exists int
-	suiteDB.adminDB.Raw("SELECT 1 FROM pg_database WHERE datname = ?", suiteDB.testDBConfig.DBName).Scan(&exists)
+	suiteDB.adminDB.Raw("SELECT 1 FROM pg_database WHERE datname = ?", suiteDB.testDBConfig.Name).Scan(&exists)
 	if exists != 0 {
-		result := suiteDB.adminDB.Exec(fmt.Sprintf("DROP DATABASE %s", suiteDB.testDBConfig.DBName))
+		result := suiteDB.adminDB.Exec(fmt.Sprintf("DROP DATABASE %s", suiteDB.testDBConfig.Name))
 		if result.Error != nil {
-			t.Fatalf("Failed to delete test suite database (%s): %v", suiteDB.testDBConfig.DBName, result.Error)
+			t.Fatalf("Failed to delete test suite database (%s): %v", suiteDB.testDBConfig.Name, result.Error)
 		}
 	}
 

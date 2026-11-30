@@ -36,11 +36,11 @@ type databaseImpl struct {
 func Connect(dbConfig config.DBConfig) (Database, error) {
 	dsn := fmt.Sprintf(
 		"host=%s port=%s dbname=%s user=%s password=%s",
-		dbConfig.DBHost,
-		dbConfig.DBPort,
-		dbConfig.DBName,
-		dbConfig.DBUser,
-		dbConfig.DBPassword,
+		dbConfig.Host,
+		dbConfig.Port,
+		dbConfig.Name,
+		dbConfig.User,
+		dbConfig.Password,
 	)
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
