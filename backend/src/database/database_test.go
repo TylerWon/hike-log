@@ -18,6 +18,51 @@ func TestDatabaseTestSuite(t *testing.T) {
 	suite.Run(t, new(databaseTestSuite))
 }
 
+func (suite *databaseTestSuite) TestConnect_ReturnsErrorWhenHostIsEmpty() {
+	dbConfig := testutils.NewTestConfig().Database
+	dbConfig.Host = ""
+
+	db, err := database.Connect(dbConfig)
+	suite.Require().Error(err)
+	suite.Require().Nil(db)
+}
+
+func (suite *databaseTestSuite) TestConnect_ReturnsErrorWhenPortIsEmpty() {
+	dbConfig := testutils.NewTestConfig().Database
+	dbConfig.Port = ""
+
+	db, err := database.Connect(dbConfig)
+	suite.Require().Error(err)
+	suite.Require().Nil(db)
+}
+
+func (suite *databaseTestSuite) TestConnect_ReturnsErrorWhenNameIsEmpty() {
+	dbConfig := testutils.NewTestConfig().Database
+	dbConfig.Name = ""
+
+	db, err := database.Connect(dbConfig)
+	suite.Require().Error(err)
+	suite.Require().Nil(db)
+}
+
+func (suite *databaseTestSuite) TestConnect_ReturnsErrorWhenUserIsEmpty() {
+	dbConfig := testutils.NewTestConfig().Database
+	dbConfig.User = ""
+
+	db, err := database.Connect(dbConfig)
+	suite.Require().Error(err)
+	suite.Require().Nil(db)
+}
+
+func (suite *databaseTestSuite) TestConnect_ReturnsErrorWhenPasswordIsEmpty() {
+	dbConfig := testutils.NewTestConfig().Database
+	dbConfig.Password = ""
+
+	db, err := database.Connect(dbConfig)
+	suite.Require().Error(err)
+	suite.Require().Nil(db)
+}
+
 func (suite *databaseTestSuite) TestConnect_ReturnsErrorWhenConnectionFails() {
 	dbConfig := testutils.NewTestConfig().Database
 	dbConfig.Host = "127.0.0.1"

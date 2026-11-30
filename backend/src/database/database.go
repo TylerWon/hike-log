@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/TylerWon/hike-log/backend/src/config"
@@ -34,6 +35,18 @@ type databaseImpl struct {
 
 // Connects to the database specified in the given dbConfig.
 func Connect(dbConfig config.DBConfig) (Database, error) {
+	if dbConfig.Host == "" {
+		return nil, errors.New("host is empty")
+	} else if dbConfig.Port == "" {
+		return nil, errors.New("port is empty")
+	} else if dbConfig.Name == "" {
+		return nil, errors.New("name is empty")
+	} else if dbConfig.User == "" {
+		return nil, errors.New("user is empty")
+	} else if dbConfig.Password == "" {
+		return nil, errors.New("password is empty")
+	}
+
 	dsn := fmt.Sprintf(
 		"host=%s port=%s dbname=%s user=%s password=%s",
 		dbConfig.Host,
