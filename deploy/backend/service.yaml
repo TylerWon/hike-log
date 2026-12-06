@@ -1,0 +1,15 @@
+# Backend Service. Allows external traffic to be routed to the Pods running the backend application when paired with
+# the Ingress resource. Expects incoming traffic to be on port 80 and sends this traffic to port 8080 of a backend Pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  labels:
+    app: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080

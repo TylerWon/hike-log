@@ -1,0 +1,17 @@
+# Runtime configuration for the backend application
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-configmap
+  labels:
+    app: backend
+data:
+  # Config for Cloudflare R2. Cloudflare is used instead of AWS in production. R2 is S3-compatible.
+  AWS_REGION: "auto"
+  AWS_ENDPOINT_URL: "https://d22d848cd4a48fad717ef15d048c477b.r2.cloudflarestorage.com"
+  AWS_S3_BUCKET_NAME: "hike-log"
+  AWS_S3_BUCKET_PUBLIC_URL: "https://r2.hikelog.tylerwon.com"
+
+  ENV: "production"
+
+  FRONTEND_URL: "https://hikelog.tylerwon.com"

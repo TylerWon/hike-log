@@ -1,0 +1,48 @@
+# Frontend Deployment. Manages one or more Pods that run the frontend application. The frontend Pod is comprised of one
+# container that runs the Hike Log web page on port 8080.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/tylerwon/hike-log-frontend:ba2c9de15462409c9ec753ec6a953bacd6ed7110
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              # 0.05 CPU cores
+              cpu: 50m
+              # 64 MiB RAM
+              memory: 64Mi
+            limits:
+              # 0.1 CPU cores
+              cpu: 100m
+              # 128 MiB RAM
+              memory: 128Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          # No designated readiness endpoint for frontend, but use /health to prevent half-started Pods from receiving
+          # traffic
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5

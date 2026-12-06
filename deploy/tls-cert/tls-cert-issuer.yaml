@@ -1,0 +1,27 @@
+# Issues TLS certificates using an Automated Certificate Management Environment (ACME) Certificate Authority server. TLS
+# certificates issued by public ACME servers are typically trusted by client computers by default. They are also
+# typically free.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: hike-log-tls-cert-issuer
+spec:
+  acme:
+    # Contact email for expiry/account notices
+    email: won.tyler1@gmail.com
+    # Use Let's Encrypt's ACME server. Let's Encrypt is a free, automated certificate authority (CA) that runs ACME
+    # servers.
+    server: https://acme-v02.api.letsencrypt.org/directory
+    # The Secret where cert-manager will store the ACME account key. The key identifies the Issuer with the ACME server.
+    privateKeySecretRef:
+      name: hike-log-acme-account-key-secret
+    # Use DNS to resolve ACME "challenges". When a certificate is requested for a domain by a client, an ACME server
+    # sends a "challenge" to the domain to verify the client owns it. The DNS01 challenge type requires a key to be
+    # present in a DNS TXT record on the domain. As a result, we give the Issuer access to our domain provider
+    # (Cloudflare) so that it can create the record for us.
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: hike-log-tls-cert-issuer-secret
+              key: CLOUDFLARE_API_TOKEN

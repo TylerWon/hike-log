@@ -1,0 +1,15 @@
+# Frontend Service. Allows external traffic to be routed to the Pods running the frontend application when paired with
+# the Ingress resource. Expects incoming traffic to be on port 80 and sends this traffic to port 8080 of a frontend Pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  labels:
+    app: frontend
+spec:
+  selector:
+    app: frontend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080
