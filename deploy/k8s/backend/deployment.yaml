@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: ghcr.io/tylerwon/hike-log-backend:ba2c9de15462409c9ec753ec6a953bacd6ed7110
+          image: ghcr.io/tylerwon/hike-log-backend:f2c036cf9879748256c93b64176b7bffd7486cd1
           envFrom:
             - secretRef:
                 name: backend-secret
