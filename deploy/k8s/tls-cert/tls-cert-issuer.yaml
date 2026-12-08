@@ -4,7 +4,7 @@
 apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
-  name: hike-log-tls-cert-issuer
+  name: tls-cert-issuer
 spec:
   acme:
     # Contact email for expiry/account notices
@@ -14,7 +14,7 @@ spec:
     server: https://acme-v02.api.letsencrypt.org/directory
     # The Secret where cert-manager will store the ACME account key. The key identifies the Issuer with the ACME server.
     privateKeySecretRef:
-      name: hike-log-acme-account-key-secret
+      name: tls-cert-acme-account-key-secret
     # Use DNS to resolve ACME "challenges". When a certificate is requested for a domain by a client, an ACME server
     # sends a "challenge" to the domain to verify the client owns it. The DNS01 challenge type requires a key to be
     # present in a DNS TXT record on the domain. As a result, we give the Issuer access to our domain provider
@@ -23,5 +23,5 @@ spec:
       - dns01:
           cloudflare:
             apiTokenSecretRef:
-              name: hike-log-tls-cert-issuer-secret
+              name: tls-cert-issuer-secret
               key: CLOUDFLARE_API_TOKEN
