@@ -1,0 +1,21 @@
+# Entry point for applying all the manifests. Used by the deploy GitHub workflow.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: default
+resources:
+  - tls-cert/tls-cert-issuer-sealed-secret.yaml
+  - tls-cert/tls-cert-issuer.yaml
+  - backend/configmap.yaml
+  - backend/sealed-secret.yaml
+  - backend/deployment.yaml
+  - backend/service.yaml
+  - frontend/deployment.yaml
+  - frontend/service.yaml
+  - ingress.yaml
+# Override the tag of the images used by the Deployments. The deploy workflow changes these to the newest tag when it 
+# runs. Do not edit by hand.
+images:
+  - name: ghcr.io/tylerwon/hike-log-backend
+    newTag: latest
+  - name: ghcr.io/tylerwon/hike-log-frontend
+    newTag: latest

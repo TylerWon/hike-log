@@ -1,0 +1,65 @@
+name: Build and push image
+description: Builds a Docker image and pushes it to GHCR, tagged with the git commit SHA and "latest".
+
+inputs:
+  image-name:
+    description: Name of the image. It is published to ghcr.io/<repo owner>/<image-name>.
+    required: true
+  context:
+    description: Docker build context.
+    required: true
+  dockerfile:
+    description: Path to the Dockerfile.
+    required: true
+  build-args:
+    description: Newline-separated list of build args (ex. KEY=value).
+    required: false
+    default: ""
+  ghcr-username:
+    description: Username used to log in to GHCR.
+    required: true
+  ghcr-password:
+    description: Password or token used to log in to GHCR.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Set image name
+      id: image_name
+      shell: bash
+      env:
+        REPO_OWNER: ${{ github.repository_owner }}
+        IMAGE_NAME: ${{ inputs.image-name }}
+      run: |
+        # Use repo owner in all lowercase letters as the image owner
+        IMAGE_OWNER=$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')
+
+        # Output image name for subsequent steps to use
+        echo "name=ghcr.io/${IMAGE_OWNER}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+
+    - name: Log in to GHCR
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ inputs.ghcr-username }}
+        password: ${{ inputs.ghcr-password }}
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build and push
+      uses: docker/build-push-action@v6
+      with:
+        context: ${{ inputs.context }}
+        file: ${{ inputs.dockerfile }}
+        push: true
+        tags: |
+          ${{ steps.image_name.outputs.name }}:${{ github.sha }}
+          ${{ steps.image_name.outputs.name }}:latest
+        build-args: ${{ inputs.build-args }}
+        # Reuse image layers stored from earlier builds. The cache is scoped per image name so different image builds 
+        # don't overwrite each other's layers
+        cache-from: type=gha,scope=${{ inputs.image-name }}
+        # Write image layers back into the Actions cache after build is complete
+        cache-to: type=gha,mode=max,scope=${{ inputs.image-name }}
