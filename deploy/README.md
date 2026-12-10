@@ -10,7 +10,7 @@ K3s was used to bootstrap the Kubernetes cluster on the VPS. It comes with some 
    - `cert-manager` for generating TLS certificates to secure the Ingress
    - `sealed-secrets` for creating encrypted Secret manifests which can be added to version control
 
-All manifests for the application are located in [deploy/k8s](deploy/k8s).
+All Kubernetes manifests for the application are located in [deploy/](.).
 
 ### Container image registry
 
@@ -34,11 +34,11 @@ The frontend is available at [hikelog.tylerwon.com](https://hikelog.tylerwon.com
 
 Deployments are automated with the [deploy](../.github/workflows/deploy.yaml) GitHub workflow. Simply push a change to the `production` branch to run the workflow. Changes to the branch require a PR.
 
-The workflow authenticates with the cluster using the ServiceAccount defined in the [ci-cd](deploy/k8s/ci-cd) manifests. Changes to these manifests should be applied manually as they are not included in the automated workflow.
+The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). Changes to these manifests should be applied manually as they are omitted from the automated workflow.
 
 ### Rolling back
 
-If a deploy went bad, revert the last PR to the `production` branch.
+If a deploy went bad, revert the last PR on the `production` branch.
 
 ## Secrets management
 

@@ -1,4 +1,4 @@
-# Entry point for applying all the manifests. Used by the deploy GitHub workflow.
+# Entry point for applying all application manifests. Used by the deploy GitHub workflow.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: default

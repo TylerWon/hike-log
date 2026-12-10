@@ -117,7 +117,7 @@ jobs:
           echo "KUBECONFIG=${KUBECONFIG_PATH}" >> "$GITHUB_ENV"
 
       - name: Update image tags
-        working-directory: deploy/k8s
+        working-directory: deploy
         env:
           REPO_OWNER: ${{ github.repository_owner }}
           IMAGE_TAG: ${{ github.sha }}
@@ -130,7 +130,7 @@ jobs:
             "ghcr.io/${IMAGE_OWNER}/hike-log-frontend=ghcr.io/${IMAGE_OWNER}/hike-log-frontend:${IMAGE_TAG}"
 
       - name: Apply manifests
-        run: kubectl apply -k deploy/k8s
+        run: kubectl apply -k deploy
 
       - name: Wait for rollouts
         run: |
