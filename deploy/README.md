@@ -7,14 +7,15 @@
 The backend and frontend of the application run in a Kubernetes cluster on a Hetzner VPS. Access the Hetzner console to manage the VPS configuration. To connect to the VPS or Kubernetes cluster directly, see below.
 
 K3s was used to bootstrap the Kubernetes cluster on the VPS. It comes with some add-ons installed (ex. containerd/cri-dockerd container runtime, Flannel Container Network Interface, etc.). Additional add-ons were installed manually:
-   - `cert-manager` for generating TLS certificates to secure the Ingress
-   - `sealed-secrets` for creating encrypted Secret manifests which can be added to version control
+
+- `cert-manager` for generating TLS certificates to secure the Ingress
+- `sealed-secrets` for creating encrypted Secret manifests which can be added to version control
 
 All Kubernetes manifests for the application are located in [deploy/](.).
 
 ### Container image registry
 
-Container images for the backend and frontend apps are stored in the GitHub Container Registry (GHCR). They are available in the [hike-log-frontend](https://github.com/TylerWon/hike-log/pkgs/container/hike-log-frontend) and [hike-log-backend](https://github.com/TylerWon/hike-log/pkgs/container/hike-log-backend) GitHub packages. 
+Container images for the backend and frontend apps are stored in the GitHub Container Registry (GHCR). They are available in the [hike-log-frontend](https://github.com/TylerWon/hike-log/pkgs/container/hike-log-frontend) and [hike-log-backend](https://github.com/TylerWon/hike-log/pkgs/container/hike-log-backend) GitHub packages.
 
 ### Database
 
@@ -34,7 +35,7 @@ The frontend is available at [hikelog.tylerwon.com](https://hikelog.tylerwon.com
 
 Deployments are automated with the [deploy](../.github/workflows/deploy.yaml) GitHub workflow. Simply push a change to the `production` branch to run the workflow. Changes to the branch require a PR.
 
-The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). Changes to these manifests should be applied manually as they are omitted from the automated workflow.
+The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). If you are using the workflow to deploy to a cluster for the first time, these manifests should be applied manually first so the credentials can be added as a GitHub secret for the workflow.
 
 ### Rolling back
 
@@ -47,8 +48,9 @@ Secrets are published to the repository as `SealedSecret`s which are encrypted s
 ### Creating a SealedSecret manifest
 
 Prerequisites:
-   - `kubeseal` installed
-   - Able to connect to the Kubernetes cluster. See "Connecting to the Kubernetes cluster from your machine" below for instructions.
+
+- `kubeseal` installed
+- Able to connect to the Kubernetes cluster. See "Connecting to the Kubernetes cluster from your machine" below for instructions.
 
 1. Create a normal `Secret` manifest
 2. Use `kubeseal` to create a `SealedSecret` from the `Secret`: `kubeseal -f my-secret.yaml -w my-sealed-secret.yaml`
