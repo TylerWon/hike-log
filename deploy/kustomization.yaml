@@ -1,8 +1,12 @@
-# Entry point for applying all the manifests. Used by the deploy GitHub workflow.
+# Entry point for applying all application manifests. Used by the deploy GitHub workflow.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: default
 resources:
+  - ci-cd/service-account.yaml
+  - ci-cd/role.yaml
+  - ci-cd/role-binding.yaml
+  - ci-cd/secret.yaml
   - tls-cert/tls-cert-issuer-sealed-secret.yaml
   - tls-cert/tls-cert-issuer.yaml
   - backend/configmap.yaml
@@ -12,7 +16,7 @@ resources:
   - frontend/deployment.yaml
   - frontend/service.yaml
   - ingress.yaml
-# Override the tag of the images used by the Deployments. The deploy workflow changes these to the newest tag when it 
+# Override the tag of the images used by the Deployments. The deploy workflow changes these to the newest tag when it
 # runs. Do not edit by hand.
 images:
   - name: ghcr.io/tylerwon/hike-log-backend
