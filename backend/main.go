@@ -13,6 +13,7 @@ import (
 	"github.com/TylerWon/hike-log/backend/src/config"
 	"github.com/TylerWon/hike-log/backend/src/database"
 	"github.com/TylerWon/hike-log/backend/src/handler"
+	"github.com/TylerWon/hike-log/backend/src/metrics"
 	"github.com/TylerWon/hike-log/backend/src/middleware"
 	"github.com/TylerWon/hike-log/backend/src/photostorage"
 	"github.com/TylerWon/hike-log/backend/src/router"
@@ -22,7 +23,8 @@ import (
 )
 
 const (
-	serverPort      = ":8080"
+	appPort         = ":8080"
+	metricsPort     = ":9090"
 	shutdownTimeout = 15 * time.Second
 )
 
@@ -68,23 +70,32 @@ func main() {
 		fatal("Failed to setup handler", err)
 	}
 
-	middleware := middleware.New(auth)
+	metrics := metrics.New()
 
-	router, err := router.New(handler, middleware, cfg.FrontendURL)
+	middleware := middleware.New(auth, metrics)
+
+	appRouter, err := router.New(handler, middleware, cfg.FrontendURL)
 	if err != nil {
 		fatal("Failed to setup router", err)
 	}
-
-	server := &http.Server{
-		Addr:    serverPort,
-		Handler: router,
+	appServer := &http.Server{
+		Addr:    appPort,
+		Handler: appRouter,
 	}
-	go runServer(server)
 
-	gracefulShutdown(server, db)
+	metricsRouter := metrics.CreateRouter()
+	metricsServer := &http.Server{
+		Addr:    metricsPort,
+		Handler: metricsRouter,
+	}
+
+	go runServer(appServer)
+	go runServer(metricsServer)
+
+	gracefulShutdown(appServer, metricsServer, db)
 }
 
-// Starts the HTTP server.
+// Starts the given HTTP server.
 func runServer(server *http.Server) {
 	// Blocks until error or shutdown
 	err := server.ListenAndServe()
@@ -93,8 +104,8 @@ func runServer(server *http.Server) {
 	}
 }
 
-// Handles shutdown of the HTTP server.
-func gracefulShutdown(server *http.Server, db database.Database) {
+// Handles shutdown of the application.
+func gracefulShutdown(server *http.Server, metricsServer *http.Server, db database.Database) {
 	// Wait for termination signals (SIGTERM, SIGINT)
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
@@ -104,10 +115,14 @@ func gracefulShutdown(server *http.Server, db database.Database) {
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 
-	// Shutdown server with timeout
 	err := server.Shutdown(ctx)
 	if err != nil {
-		slog.Error("Shutdown error", "err", err)
+		slog.Error("App server shutdown error", "err", err)
+	}
+
+	err = metricsServer.Shutdown(ctx)
+	if err != nil {
+		slog.Error("Metrics server shutdown error", "err", err)
 	}
 
 	// Close connection to database

@@ -11,6 +11,7 @@ import (
 	"github.com/TylerWon/hike-log/backend/src/auth"
 	"github.com/TylerWon/hike-log/backend/src/config"
 	"github.com/TylerWon/hike-log/backend/src/handler"
+	"github.com/TylerWon/hike-log/backend/src/metrics"
 	"github.com/TylerWon/hike-log/backend/src/middleware"
 	"github.com/TylerWon/hike-log/backend/src/models"
 	"github.com/TylerWon/hike-log/backend/src/photostorage"
@@ -38,8 +39,9 @@ func (suite *photosHandlerTestSuite) SetupSuite() {
 	suite.s3Client = testutils.NewS3Client(suite.T(), "", config.AWSConfig{})
 	suite.photoStorage = testutils.NewPhotoStorage(suite.T(), suite.s3Client, "")
 	suite.auth = testutils.NewAuth(suite.T(), config.AuthConfig{})
-	suite.middleware = middleware.New(suite.auth)
-	suite.router = testutils.NewPhotosRouter(suite.T(),
+	suite.middleware = middleware.New(suite.auth, metrics.New())
+	suite.router = testutils.NewPhotosRouter(
+		suite.T(),
 		testutils.NewPhotosHandler(suite.T(), suite.store, suite.photoStorage),
 		suite.middleware,
 	)
