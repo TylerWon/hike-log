@@ -14,7 +14,7 @@ spec:
             # Branch 1: Check if a counter for an IP grew in the last 5 minutes
             (
               sum by (client_ip, request_path) (
-                increase(rate_limit_exceeded_count{request_path="/api/v1/auth"}[5m])
+                increase(rate_limit_exceeded_total{request_path="/api/v1/auth"}[5m])
               ) > 0
             )
             or
@@ -22,11 +22,11 @@ spec:
             # an IP is rate limited as increase() in branch 1 returns nothing for a counter with a single sample.
             (
               sum by (client_ip, request_path) (
-                rate_limit_exceeded_count{request_path="/api/v1/auth"}
+                rate_limit_exceeded_total{request_path="/api/v1/auth"}
               )
               unless
               sum by (client_ip, request_path) (
-                rate_limit_exceeded_count{request_path="/api/v1/auth"} offset 5m
+                rate_limit_exceeded_total{request_path="/api/v1/auth"} offset 5m
               )
             )
           for: 0m
@@ -41,12 +41,12 @@ spec:
         - alert: BackendHigh5xxRate
           expr: |
             (
-              sum(rate(response_count{response_status=~"5.."}[5m]))
+              sum(rate(response_total{response_status=~"5.."}[5m]))
               /
-              sum(rate(response_count{}[5m]))
+              sum(rate(response_total{}[5m]))
             ) > 0.05
             and
-            sum(increase(response_count{}[5m])) >= 10
+            sum(increase(response_total{}[5m])) >= 10
           for: 10m
           labels:
             severity: warning

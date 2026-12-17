@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	ResponseCountMetric            = "response_count"
-	RateLimitedExceededCountMetric = "rate_limit_exceeded_count"
+	ResponseTotalMetric          = "response_total"
+	RateLimitExceededTotalMetric = "rate_limit_exceeded_total"
 )
 
 const (
@@ -33,11 +33,11 @@ func New() *Metrics {
 	m := &Metrics{
 		Registry: registry,
 		responseCount: prometheus.NewCounterVec(prometheus.CounterOpts{
-			Name: ResponseCountMetric,
+			Name: ResponseTotalMetric,
 			Help: "Number of HTTP responses, grouped by response status code.",
 		}, []string{ResponseStatusLabel}),
 		rateLimitExceededCount: prometheus.NewCounterVec(prometheus.CounterOpts{
-			Name: RateLimitedExceededCountMetric,
+			Name: RateLimitExceededTotalMetric,
 			Help: "Number of requests rejected by the rate limiter, grouped by client IP and request path.",
 		}, []string{ClientIPLabel, RequestPathLabel}),
 	}
@@ -59,12 +59,12 @@ func (m *Metrics) CreateRouter() http.Handler {
 	return router
 }
 
-// Records a response for the response_count metric.
+// Records a response for the response_total metric.
 func (m *Metrics) RecordResponse(responseStatus string) {
 	m.responseCount.WithLabelValues(responseStatus).Inc()
 }
 
-// Records a request rejected by the rate limiter for the rate_limit_exceeded_count metric.
+// Records a request rejected by the rate limiter for the rate_limit_exceeded_total metric.
 func (m *Metrics) RecordRateLimitExceeded(clientIP string, requestPath string) {
 	m.rateLimitExceededCount.WithLabelValues(clientIP, requestPath).Inc()
 }

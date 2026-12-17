@@ -23,22 +23,22 @@ func (suite *metricsTestSuite) SetupTest() {
 	suite.metrics = metrics.New()
 }
 
-// Returns the count for the rate_limit_exceeded_count metric for the given client IP and request path.
+// Returns the count for the rate_limit_exceeded_total metric for the given client IP and request path.
 func (suite *metricsTestSuite) getRateLimitedExceededCount(clientIP string, requestPath string) float64 {
 	return testutils.GetCounterValue(
 		suite.T(),
 		suite.metrics.Registry,
-		metrics.RateLimitedExceededCountMetric,
+		metrics.RateLimitExceededTotalMetric,
 		map[string]string{metrics.ClientIPLabel: clientIP, metrics.RequestPathLabel: requestPath},
 	)
 }
 
-// Returns the count for the response_count metric for the given response status.
+// Returns the count for the response_total metric for the given response status.
 func (suite *metricsTestSuite) getResponseCount(responseStatus string) float64 {
 	return testutils.GetCounterValue(
 		suite.T(),
 		suite.metrics.Registry,
-		metrics.ResponseCountMetric,
+		metrics.ResponseTotalMetric,
 		map[string]string{metrics.ResponseStatusLabel: responseStatus},
 	)
 }
@@ -57,7 +57,7 @@ func (suite *metricsTestSuite) TestNew_CreatesMetricsWithIndependentRegistries()
 	m1Count := testutils.GetCounterValue(
 		suite.T(),
 		m1.Registry,
-		metrics.ResponseCountMetric,
+		metrics.ResponseTotalMetric,
 		map[string]string{metrics.ResponseStatusLabel: "200"},
 	)
 	suite.Require().Equal(1.0, m1Count)
@@ -65,7 +65,7 @@ func (suite *metricsTestSuite) TestNew_CreatesMetricsWithIndependentRegistries()
 	m2Count := testutils.GetCounterValue(
 		suite.T(),
 		m2.Registry,
-		metrics.ResponseCountMetric,
+		metrics.ResponseTotalMetric,
 		map[string]string{metrics.ResponseStatusLabel: "200"},
 	)
 	suite.Require().Equal(0.0, m2Count)
@@ -100,7 +100,7 @@ func (suite *metricsTestSuite) TestCreateRouter_ServesMetrics() {
 
 	suite.Require().Equal(http.StatusOK, res.Code)
 	// Application custom metrics
-	suite.Require().Contains(res.Body.String(), metrics.ResponseCountMetric)
+	suite.Require().Contains(res.Body.String(), metrics.ResponseTotalMetric)
 	// Go metrics
 	suite.Require().Contains(res.Body.String(), "go_goroutines")
 }

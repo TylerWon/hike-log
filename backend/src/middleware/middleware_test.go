@@ -30,12 +30,12 @@ func TestAuthTestSuite(t *testing.T) {
 	suite.Run(t, new(middlewareTestSuite))
 }
 
-// Returns the count for the response_count metric for the given response status.
+// Returns the count for the response_total metric for the given response status.
 func (suite *middlewareTestSuite) getResponseCount(status string) float64 {
 	return testutils.GetCounterValue(
 		suite.T(),
 		suite.metrics.Registry,
-		metrics.ResponseCountMetric,
+		metrics.ResponseTotalMetric,
 		map[string]string{metrics.ResponseStatusLabel: status},
 	)
 }
@@ -76,7 +76,7 @@ func (suite *middlewareTestSuite) TestRateLimit_AllowsWhenUnderLimitDisallowsWhe
 		metricCount := testutils.GetCounterValue(
 			suite.T(),
 			suite.metrics.Registry,
-			metrics.RateLimitedExceededCountMetric,
+			metrics.RateLimitExceededTotalMetric,
 			metricLabels,
 		)
 

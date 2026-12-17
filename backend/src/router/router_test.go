@@ -78,7 +78,7 @@ func (suite *routerTestSuite) TestRecordsMetricForResponse() {
 	metricCount := testutils.GetCounterValue(
 		suite.T(),
 		metricsObj.Registry,
-		metrics.ResponseCountMetric,
+		metrics.ResponseTotalMetric,
 		map[string]string{metrics.ResponseStatusLabel: "404"},
 	)
 	suite.Require().Equal(1.0, metricCount)
