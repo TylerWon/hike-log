@@ -1,0 +1,145 @@
+# Helm values for the kube-prometheus-stack chart
+
+# Disable default rules that come with the kube-prometheus-stack Helm chart
+defaultRules:
+  create: false
+
+# Disable Grafana
+grafana:
+  enabled: false
+
+# Disable scraping of cluster components we don't need metrics from
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+coreDns:
+  enabled: false
+kubeApiServer:
+  enabled: false
+
+# Enable scraping of cluster components we need metrics from
+# kubelet - provides container CPU and memory metrics
+kubelet:
+  enabled: true
+
+# Enable Prometheus exporters for metrics we need
+# kube-state-metrics - provides resource limits metrics
+kubeStateMetrics:
+  enabled: true
+# node-exporter - provides node CPU, memory, and disk metrics
+nodeExporter:
+  enabled: true
+
+# Set resource limits on Prometheus components
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      memory: 48Mi
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+# Configure Prometheus server
+prometheus:
+  prometheusSpec:
+    # Tell Prometheus to use every ServiceMonitor and PrometheusRule. By default, only objects labelled with the Helm
+    # release name are used
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+    scrapeInterval: 60s
+
+    evaluationInterval: 60s
+
+    retention: 7d
+
+    # Cap disk use for data at 3 GB. Recommended to keep the cap around 80-90% of the volume.
+    retentionSize: 3GB
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          # K3s default StorageClass
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 4Gi
+
+# Configure AlertManager
+alertmanager:
+  alertmanagerSpec:
+    # Mounts the Secret "alertmanager-secret" at /etc/alertmanager/secrets/alertmanager-secret/
+    secrets:
+      - alertmanager-secret
+
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
+
+  config:
+    route:
+      # Default route for alerts. An alert uses this route unless a child route matches.
+      receiver: discord
+      group_by: [alertname]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        # Login rate limit alert. Grouped per client IP and request path so each IP produces its own message.
+        - receiver: discord-no-resolved
+          matchers:
+            - alertname = "LoginRateLimitExceeded"
+          group_by: [alertname, client_ip, request_path]
+        # Backend and frontend container alerts. Grouped per pod and container so each container produces its own
+        # message.
+        - matchers:
+            - alertname =~ "(Backend|Frontend)ContainerHigh.+"
+          group_by: [alertname, pod, container]
+        # Cluster node alerts. Grouped per instance so each instance produces its own message.
+        - matchers:
+            - alertname =~ "NodeHigh.+"
+          group_by: [alertname, instance]
+
+    receivers:
+      - name: discord
+        discord_configs:
+          - webhook_url_file: /etc/alertmanager/secrets/alertmanager-secret/DISCORD_WEBHOOK_URL
+            send_resolved: true
+      # Same destination as the above receiver, but does not send "resolved" messages. Use for one-off alerts where a
+      # resolved message is unnecessary (ex. login rate limit alert)
+      - name: discord-no-resolved
+        discord_configs:
+          - webhook_url_file: /etc/alertmanager/secrets/alertmanager-secret/DISCORD_WEBHOOK_URL
+            send_resolved: false

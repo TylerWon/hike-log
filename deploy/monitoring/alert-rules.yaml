@@ -1,0 +1,167 @@
+# Prometheus alert rules for the application and its infrastructure. Alerts are routed to Discord by Alertmanager.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alert-rules
+  namespace: monitoring
+spec:
+  groups:
+    - name: backend-application
+      rules:
+        # Fires when the rate limit was exceeded for the login endpoint in the last 5 minutes.
+        - alert: LoginRateLimitExceeded
+          expr: |
+            # Branch 1: Check if a counter for an IP grew in the last 5 minutes
+            (
+              sum by (client_ip, request_path) (
+                increase(rate_limit_exceeded_count{request_path="/api/v1/auth"}[5m])
+              ) > 0
+            )
+            or
+            # Branch 2: Check if a counter for an IP exists that didn't exist 5 minutes ago. This catches the first time
+            # an IP is rate limited as increase() in branch 1 returns nothing for a counter with a single sample.
+            (
+              sum by (client_ip, request_path) (
+                rate_limit_exceeded_count{request_path="/api/v1/auth"}
+              )
+              unless
+              sum by (client_ip, request_path) (
+                rate_limit_exceeded_count{request_path="/api/v1/auth"} offset 5m
+              )
+            )
+          for: 0m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Login rate limit exceeded by {{ $labels.client_ip }}"
+            description: "Requests from {{ $labels.client_ip }} to {{ $labels.request_path }} were rejected by the rate limiter in the last 5 minutes."
+
+        # Fires when above 5% of backend responses were 5xx in the last 5 minutes, for 10 minutes. Requires at least
+        # 10 responses in the window so a single error at low traffic does not trigger it.
+        - alert: BackendHigh5xxRate
+          expr: |
+            (
+              sum(rate(response_count{response_status=~"5.."}[5m]))
+              /
+              sum(rate(response_count{}[5m]))
+            ) > 0.05
+            and
+            sum(increase(response_count{}[5m])) >= 10
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Backend 5xx responses above 5%"
+            description: "{{ $value | humanizePercentage }} of backend responses were 5xx over the last 5 minutes."
+
+    - name: backend-containers
+      rules:
+        # Fires when a backend container's CPU usage was above 80% of its limit over the last 5 minutes, for 10
+        # minutes. Evaluated per container, so each pod and container alerts on its own.
+        - alert: BackendContainerHighCPU
+          expr: |
+            # Exclude the series for the pod as a whole (container!="") and the pause container (container!="POD") from
+            # the calculation
+            sum by (pod, container) (
+              rate(container_cpu_usage_seconds_total{pod=~"backend-deployment-.+", container!="", container!="POD"}[5m])
+            )
+            / on (pod, container)
+            kube_pod_container_resource_limits{pod=~"backend-deployment-.+", resource="cpu"}
+            > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Backend container CPU above 80%"
+            description: "CPU usage of container {{ $labels.container }} in pod {{ $labels.pod }} is {{ $value | humanizePercentage }}"
+
+        # Fires when a backend container's memory usage was above 80% of its limit for the last 10 minutes. Evaluated
+        # per container, so each pod and container alerts on its own.
+        - alert: BackendContainerHighMemory
+          expr: |
+            sum by (pod, container) (
+              container_memory_working_set_bytes{pod=~"backend-deployment-.+", container!="", container!="POD"}
+            )
+            / on (pod, container)
+            kube_pod_container_resource_limits{pod=~"backend-deployment-.+", resource="memory"}
+            > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Backend container memory above 80%"
+            description: "Memory usage of container {{ $labels.container }} in pod {{ $labels.pod }} is {{ $value | humanizePercentage }}"
+
+    - name: frontend-containers
+      rules:
+        # Fires when a frontend container's CPU usage was above 80% of its limit over the last 5 minutes, for 10
+        # minutes. Evaluated per container, so each pod and container alerts on its own.
+        - alert: FrontendContainerHighCPU
+          expr: |
+            # Exclude the series for the pod as a whole (container!="") and the pause container (container!="POD") from
+            # the calculation
+            sum by (pod, container) (
+              rate(container_cpu_usage_seconds_total{pod=~"frontend-deployment-.+", container!="", container!="POD"}[5m])
+            )
+            / on (pod, container)
+            kube_pod_container_resource_limits{pod=~"frontend-deployment-.+", resource="cpu"}
+            > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Frontend container CPU above 80%"
+            description: "CPU usage of container {{ $labels.container }} in pod {{ $labels.pod }} is {{ $value | humanizePercentage }}"
+
+        # Fires when a frontend container's memory usage was above 80% of its limit for the last 10 minutes. Evaluated
+        # per container, so each pod and container alerts on its own.
+        - alert: FrontendContainerHighMemory
+          expr: |
+            sum by (pod, container) (
+              container_memory_working_set_bytes{pod=~"frontend-deployment-.+", container!="", container!="POD"}
+            )
+            / on (pod, container)
+            kube_pod_container_resource_limits{pod=~"frontend-deployment-.+", resource="memory"}
+            > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Frontend container memory above 80%"
+            description: "Memory usage of container {{ $labels.container }} in pod {{ $labels.pod }} is {{ $value | humanizePercentage }}"
+
+    - name: cluster-nodes
+      rules:
+        # Fires when a node's CPU usage was above 80% for the last 5 minutes, for 10 minutes.
+        - alert: NodeHighCPU
+          expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Node CPU above 80%"
+            description: "CPU usage of node {{ $labels.instance }} is {{ $value | humanizePercentage }}."
+
+        # Fires when a node's memory usage was above 80% for the last 10 minutes.
+        - alert: NodeHighMemory
+          expr: 1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Node memory above 80%"
+            description: "Memory usage of node {{ $labels.instance }} is {{ $value | humanizePercentage }}."
+
+        # Fires when a node's disk usage was above 80% for the last 10 minutes.
+        - alert: NodeHighDiskUsage
+          expr: |
+            1 - (
+              node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"}
+              / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"}
+            ) > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Node disk above 80%"
+            description: "Disk usage of node {{ $labels.instance }} is {{ $value | humanizePercentage }}."

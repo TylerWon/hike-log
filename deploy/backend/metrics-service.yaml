@@ -1,0 +1,19 @@
+# Backend metrics Service. Exposes the metrics server running on port 9090 of the backend Pods to the cluster so
+# Prometheus can scrape it. It is separate from the backend Service so the metrics port is not reachable through the
+# Ingress.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-metrics-service
+  labels:
+    app: backend
+    # Distinguishes this Service from backend-service, which has the same "app" label
+    metrics: "true"
+spec:
+  selector:
+    app: backend
+  ports:
+    - name: metrics
+      protocol: TCP
+      port: 9090
+      targetPort: metrics

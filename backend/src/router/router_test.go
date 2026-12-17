@@ -1,11 +1,15 @@
 package router_test
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/TylerWon/hike-log/backend/src/handler"
+	"github.com/TylerWon/hike-log/backend/src/metrics"
 	"github.com/TylerWon/hike-log/backend/src/middleware"
 	"github.com/TylerWon/hike-log/backend/src/router"
+	"github.com/TylerWon/hike-log/backend/src/testutils"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/suite"
 )
@@ -61,4 +65,21 @@ func (suite *routerTestSuite) TestNew_CreatesRouter() {
 	// health
 	suite.Require().Contains(paths, "GET /health")
 	suite.Require().Contains(paths, "GET /ready")
+}
+
+func (suite *routerTestSuite) TestRecordsMetricForResponse() {
+	metricsObj := metrics.New()
+	middlewareObj := middleware.New(nil, metricsObj)
+	r, err := router.New(&handler.Handler{}, middlewareObj, "http://localhost:5173")
+	suite.Require().NoError(err)
+
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/does-not-exist", nil))
+
+	metricCount := testutils.GetCounterValue(
+		suite.T(),
+		metricsObj.Registry,
+		metrics.ResponseCountMetric,
+		map[string]string{metrics.ResponseStatusLabel: "404"},
+	)
+	suite.Require().Equal(1.0, metricCount)
 }

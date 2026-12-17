@@ -17,7 +17,8 @@ func New(h *handler.Handler, m *middleware.Middleware, frontendURL string) (*gin
 		return nil, errors.New("frontendURL is empty")
 	}
 
-	router := gin.Default()
+	router := gin.New()
+	router.Use(m.RecordResponseStatus, gin.Logger(), gin.Recovery())
 
 	configureCORSMiddleware(router, frontendURL)
 

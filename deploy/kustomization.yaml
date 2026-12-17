@@ -1,18 +1,23 @@
 # Entry point for applying all application manifests. Used by the deploy GitHub workflow.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: default
 resources:
   - ci-cd/service-account.yaml
-  - ci-cd/role.yaml
-  - ci-cd/role-binding.yaml
+  - ci-cd/role-default-ns.yaml
+  - ci-cd/role-monitoring-ns.yaml
+  - ci-cd/role-binding-default-ns.yaml
+  - ci-cd/role-binding-monitoring-ns.yaml
   - ci-cd/secret.yaml
   - tls-cert/tls-cert-issuer-sealed-secret.yaml
   - tls-cert/tls-cert-issuer.yaml
+  - monitoring/alert-rules.yaml
+  - monitoring/backend-service-monitor.yaml
+  - monitoring/alertmanager-sealed-secret.yaml
   - backend/configmap.yaml
   - backend/sealed-secret.yaml
   - backend/deployment.yaml
   - backend/service.yaml
+  - backend/metrics-service.yaml
   - frontend/deployment.yaml
   - frontend/service.yaml
   - ingress.yaml

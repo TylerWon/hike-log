@@ -8,6 +8,7 @@ import (
 	"github.com/TylerWon/hike-log/backend/src/auth"
 	"github.com/TylerWon/hike-log/backend/src/config"
 	"github.com/TylerWon/hike-log/backend/src/handler"
+	"github.com/TylerWon/hike-log/backend/src/metrics"
 	"github.com/TylerWon/hike-log/backend/src/middleware"
 	"github.com/TylerWon/hike-log/backend/src/testutils"
 	"github.com/gin-gonic/gin"
@@ -25,7 +26,7 @@ func (suite *authHandlerTestSuite) SetupSuite() {
 	suite.router = testutils.NewAuthRouter(
 		suite.T(),
 		testutils.NewAuthHandler(suite.T(), suite.auth),
-		middleware.New(suite.auth),
+		middleware.New(suite.auth, metrics.New()),
 	)
 }
 

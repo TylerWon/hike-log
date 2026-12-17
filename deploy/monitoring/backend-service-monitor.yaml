@@ -1,0 +1,18 @@
+# Tells Prometheus to scrape the backend metrics through the backend metrics Service
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend-service-monitor
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - default
+  selector:
+    matchLabels:
+      app: backend
+      metrics: "true"
+  endpoints:
+    # Must use the name of a the port instead of number
+    - port: metrics
+      path: /metrics

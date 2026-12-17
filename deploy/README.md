@@ -10,6 +10,7 @@ K3s was used to bootstrap the Kubernetes cluster on the VPS. It comes with some 
 
 - `cert-manager` for generating TLS certificates to secure the Ingress
 - `sealed-secrets` for creating encrypted Secret manifests which can be added to version control
+- `kube-prometheus-stack` for Prometheus monitoring
 
 All Kubernetes manifests for the application are located in [deploy/](.).
 
@@ -31,21 +32,26 @@ The frontend is available at [hikelog.tylerwon.com](https://hikelog.tylerwon.com
 
 ## Kubernetes cluster set-up
 
-1. Connect to the VPS
+Prerequisites:
+
+- `kubectl`, `helm`, `kubeseal` installed
+
+1. Connect to the VPS. See below for details.
 2. Install k3s: `curl -sfL https://get.k3s.io | sh -s - server --secrets-encryption`
-3. Install `cert-manager`: `kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml`
-4. Install `sealed-secrets`: `kubectl apply -f https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/controller.yaml`
-5. Connect to the Kubernetes cluster from your machine
-6. Recreate the `SealedSecret` manifests. The existing manifests use the public key from the previous cluster's sealed-secrets controller
-7. Apply the manifests: `kubectl apply -k deploy`
-8. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
+3. Connect to the Kubernetes cluster from your machine. See below for details.
+4. Install `cert-manager`: `kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml`
+5. Install `sealed-secrets`: `kubectl apply -f https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/controller.yaml`
+6. Install `kube-prometheus-stack`: `helm install kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack --version 96.5.0 -f deploy/monitoring/kube-prometheus-stack-values.yaml -n monitoring --create-namespace`
+7. Recreate the `SealedSecret` manifests as the existing manifests use the public key from a different cluster's sealed-secrets controller. See below for details.
+8. Apply the manifests: `kubectl apply -k deploy`
+9. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
 
 ```shell
 kubectl get secret ci-cd-service-account-credentials-secret -o jsonpath='{.data.ca\.crt}'
 kubectl get secret ci-cd-service-account-credentials-secret -o jsonpath='{.data.token}' | base64 --decode
 ```
 
-9. Edit the `KUBECONFIG` GitHub secret to use the credentials for the new CI/CD `ServiceAccount`:
+11. Edit the `KUBECONFIG` GitHub secret to use the credentials for the new CI/CD `ServiceAccount`:
 
 ```yaml
 apiVersion: v1
@@ -67,8 +73,8 @@ contexts:
 current-context: hike-log
 ```
 
-10. Edit in the DNS records in Cloudflare for [api.hikelog.tylerwon.com](https://api.hikelog.tylerwon.com) and [hikelog.tylerwon.com](https://hikelog.tylerwon.com) to point to the VPS
-11. Visit [hikelog.tylerwon.com](https://hikelog.tylerwon.com) and check application works
+12. Edit the DNS records in Cloudflare for [api.hikelog.tylerwon.com](https://api.hikelog.tylerwon.com) and [hikelog.tylerwon.com](https://hikelog.tylerwon.com) to point to the VPS
+13. Visit [hikelog.tylerwon.com](https://hikelog.tylerwon.com) and check application works
 
 ## Deployment process
 
@@ -76,7 +82,7 @@ current-context: hike-log
 
 Deployments are automated with the [deploy](../.github/workflows/deploy.yaml) GitHub workflow. Simply push a change to the `production` branch to run the workflow. Changes to the branch require a PR.
 
-The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). If you are using the workflow to deploy to a cluster for the first time, these manifests should be applied manually first so the credentials can be added as a GitHub secret for the workflow.
+The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). If you are using the workflow to deploy to a cluster for the first time, these manifests should be applied manually first so the credentials can be added to a GitHub secret for the workflow.
 
 ### Rolling back
 
@@ -91,7 +97,7 @@ Secrets are published to the repository as `SealedSecret`s which are encrypted s
 Prerequisites:
 
 - `kubeseal` installed
-- Able to connect to the Kubernetes cluster
+- Connected to the Kubernetes cluster
 
 1. Create a normal `Secret` manifest
 2. Use `kubeseal` to create a `SealedSecret` from the `Secret`: `kubeseal -f my-secret.yaml -w my-sealed-secret.yaml`
