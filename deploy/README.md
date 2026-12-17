@@ -102,6 +102,12 @@ Prerequisites:
 1. Create a normal `Secret` manifest
 2. Use `kubeseal` to create a `SealedSecret` from the `Secret`: `kubeseal -f my-secret.yaml -w my-sealed-secret.yaml`
 
+## Monitoring
+
+Prometheus is used for monitoring the application and its infrastructure. It was installed in the Kubernetes cluster with the `kube-prometheus-stack` Helm chart. The backend is instrumented with Prometheus to collect some custom metrics, while Prometheus components (ex. node-exporter) are used to obtain other metrics. Alerts have been configured on these metrics and a message is sent to a Discord channel when an alert is triggered.
+
+The Prometheus dashboard can be accessed through port-forwarding: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090` then go to [http://localhost:9090](http://localhost:9090)
+
 ## Connecting to the VPS from your machine
 
 1. Open a terminal
