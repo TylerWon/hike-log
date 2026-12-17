@@ -74,7 +74,7 @@ prometheus:
 
     retention: 7d
 
-    # Cap disk use for data at 2 GB. Recommended to keep the cap around 80-90% of the volume.
+    # Cap disk use for data at 3 GB. Recommended to keep the cap around 80-90% of the volume.
     retentionSize: 3GB
 
     resources:

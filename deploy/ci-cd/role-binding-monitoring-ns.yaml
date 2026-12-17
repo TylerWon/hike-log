@@ -1,11 +1,13 @@
-# Binds the CI/CD Role to the ServiceAccount to restrict its access
+# Binds the CI/CD Role in the monitoring namespace to the ServiceAccount
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: ci-cd-role-binding
+  namespace: monitoring
 subjects:
   - kind: ServiceAccount
     name: ci-cd-service-account
+    namespace: default
 roleRef:
   kind: Role
   name: ci-cd-role
