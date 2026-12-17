@@ -67,7 +67,7 @@ contexts:
 current-context: hike-log
 ```
 
-10. Edit in the DNS records in Cloudflare for [api.hikelog.tylerwon.com](https://api.hikelog.tylerwon.com) and [hikelog.tylerwon.com](https://hikelog.tylerwon.com) to point to the VPS
+10. Edit the DNS records in Cloudflare for [api.hikelog.tylerwon.com](https://api.hikelog.tylerwon.com) and [hikelog.tylerwon.com](https://hikelog.tylerwon.com) to point to the VPS
 11. Visit [hikelog.tylerwon.com](https://hikelog.tylerwon.com) and check application works
 
 ## Deployment process
@@ -76,7 +76,7 @@ current-context: hike-log
 
 Deployments are automated with the [deploy](../.github/workflows/deploy.yaml) GitHub workflow. Simply push a change to the `production` branch to run the workflow. Changes to the branch require a PR.
 
-The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). If you are using the workflow to deploy to a cluster for the first time, these manifests should be applied manually first so the credentials can be added as a GitHub secret for the workflow.
+The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). If you are using the workflow to deploy to a cluster for the first time, these manifests should be applied manually first so the credentials can be added to a GitHub secret for the workflow (see steps 8 and 9 from the "Kubernetes cluster set-up" section for how to do this).
 
 ### Rolling back
 

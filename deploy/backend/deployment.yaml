@@ -1,5 +1,5 @@
 # Backend Deployment. Manages one or more Pods that run the backend application. The backend Pod is comprised of one
-# container that runs the Hike Log API on port 8080.
+# container that runs the Hike Log API on port 8080 and serves Prometheus metrics on port 9090.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -25,7 +25,10 @@ spec:
             - configMapRef:
                 name: backend-configmap
           ports:
-            - containerPort: 8080
+            - name: app
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9090
           resources:
             requests:
               # 0.1 CPU cores
