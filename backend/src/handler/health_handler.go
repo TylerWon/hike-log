@@ -34,7 +34,7 @@ func (h *HealthHandler) ReadyCheck(c *gin.Context) {
 
 	err := h.db.Ping(ctx)
 	if err != nil {
-		slog.Error("Readiness check failed", "err", err)
+		slog.ErrorContext(c, "Readiness check failed", "err", err)
 		c.JSON(http.StatusServiceUnavailable, gin.H{"ready": "unavailable"})
 		return
 	}

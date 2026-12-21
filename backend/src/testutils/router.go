@@ -1,6 +1,7 @@
 package testutils
 
 import (
+	"net/http"
 	"testing"
 
 	"github.com/TylerWon/hike-log/backend/src/handler"
@@ -9,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Creates a test router with only auth routes.
+// Creates a router with only auth routes.
 func NewAuthRouter(t *testing.T, h *handler.AuthHandler, m *middleware.Middleware) *gin.Engine {
 	t.Helper()
 
@@ -19,7 +20,7 @@ func NewAuthRouter(t *testing.T, h *handler.AuthHandler, m *middleware.Middlewar
 	return r
 }
 
-// Creates a test router with only hike routes.
+// Creates a router with only hike routes.
 func NewHikesRouter(t *testing.T, h *handler.HikesHandler, m *middleware.Middleware) *gin.Engine {
 	t.Helper()
 
@@ -29,7 +30,7 @@ func NewHikesRouter(t *testing.T, h *handler.HikesHandler, m *middleware.Middlew
 	return r
 }
 
-// Creates a test router with only photo routes.
+// Creates a router with only photo routes.
 func NewPhotosRouter(t *testing.T, h *handler.PhotosHandler, m *middleware.Middleware) *gin.Engine {
 	t.Helper()
 
@@ -39,7 +40,7 @@ func NewPhotosRouter(t *testing.T, h *handler.PhotosHandler, m *middleware.Middl
 	return r
 }
 
-// Creates a test router with health and ready routes.
+// Creates a router with health and ready routes.
 func NewHealthRouter(t *testing.T, h *handler.HealthHandler) *gin.Engine {
 	t.Helper()
 
@@ -47,4 +48,24 @@ func NewHealthRouter(t *testing.T, h *handler.HealthHandler) *gin.Engine {
 	r := gin.New()
 	router.RegisterHealthRoutes(r, h)
 	return r
+}
+
+/*
+Creates a new router with some routes that return various responses for testing. Optionally middleware can be
+provided to be registered on the router.
+*/
+func NewTestRouter(t *testing.T, middlewares ...gin.HandlerFunc) *gin.Engine {
+	t.Helper()
+
+	router := gin.New()
+	router.Use(middlewares...)
+
+	router.GET("/ok", func(c *gin.Context) { c.Status(http.StatusOK) })
+	router.GET("/bad", func(c *gin.Context) { c.Status(http.StatusBadRequest) })
+	router.GET("/fail", func(c *gin.Context) { c.Status(http.StatusInternalServerError) })
+	router.GET("/health", func(c *gin.Context) { c.Status(http.StatusOK) })
+	router.GET("/ready", func(c *gin.Context) { c.Status(http.StatusOK) })
+	router.GET("/panic", func(c *gin.Context) { panic("boom") })
+
+	return router
 }

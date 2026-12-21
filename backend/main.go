@@ -13,6 +13,7 @@ import (
 	"github.com/TylerWon/hike-log/backend/src/config"
 	"github.com/TylerWon/hike-log/backend/src/database"
 	"github.com/TylerWon/hike-log/backend/src/handler"
+	"github.com/TylerWon/hike-log/backend/src/logging"
 	"github.com/TylerWon/hike-log/backend/src/metrics"
 	"github.com/TylerWon/hike-log/backend/src/middleware"
 	"github.com/TylerWon/hike-log/backend/src/photostorage"
@@ -29,7 +30,7 @@ const (
 )
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	slog.SetDefault(slog.New(logging.NewCustomLogHandler(slog.NewJSONHandler(os.Stdout, nil))))
 
 	cfg, err := config.New()
 	if err != nil {

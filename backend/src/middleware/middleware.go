@@ -3,12 +3,14 @@ package middleware
 import (
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"strconv"
 	"time"
 
 	"github.com/TylerWon/hike-log/backend/src/auth"
 	"github.com/TylerWon/hike-log/backend/src/metrics"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 const (
@@ -16,9 +18,12 @@ const (
 	RateWindow = 15 * time.Minute
 )
 
-// Routes called by the Kubernetes liveness and readiness probes. These must match the routes registered in
-// router.RegisterHealthRoutes. They are excluded from response metrics so frequent probe traffic does not dilute the
-// 5xx ratio or inflate request volume.
+const (
+	RequestIDHeader = "X-Request-ID"
+	RequestIDKey    = "request_id"
+)
+
+// A map for quick look-ups of liveness and readiness probe paths.
 var probePaths = map[string]struct{}{
 	"/health": {},
 	"/ready":  {},
@@ -41,18 +46,60 @@ func New(auth auth.Auth, metrics *metrics.Metrics) *Middleware {
 }
 
 /*
-Middleware that checks if a request is by an authenticated user.
+Middleware that assigns an ID to each request.
 
-Terminates middleware chain with 401 when request is unauthenticated.
+The ID is stored in the Gin context and returned in the X-Request-ID response header.
 */
-func (m *Middleware) RequireAuth(c *gin.Context) {
-	ok, _ := m.auth.IsAuthenticated(c)
-	if !ok {
-		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": http.StatusText(http.StatusUnauthorized)})
-		return
-	}
+func (m *Middleware) AssignRequestID(c *gin.Context) {
+	id := uuid.NewString()
+
+	c.Set(RequestIDKey, id)
+	c.Header(RequestIDHeader, id)
 
 	c.Next()
+}
+
+/*
+Middleware that logs one structured line for every completed request.
+
+Logs the method, path pattern, status, latency and response size. Health and readiness probe requests are not logged.
+Register this after Middleware.AssignRequestID() so the line includes the request ID, and before Middleware.Recovery()
+so panics recovered into 500 responses are logged with status 500.
+*/
+func (m *Middleware) LogRequest(c *gin.Context) {
+	start := time.Now()
+
+	c.Next()
+
+	path := c.FullPath()
+	if _, ok := probePaths[path]; ok {
+		return
+	}
+	// FullPath() is empty when no route matched (ex. a 404). Use a fixed value so these requests can be found in the
+	// logs.
+	if path == "" {
+		path = "unmatched"
+	}
+
+	status := c.Writer.Status()
+	level := slog.LevelInfo
+	if status >= http.StatusInternalServerError {
+		level = slog.LevelError
+	} else if status >= http.StatusBadRequest {
+		level = slog.LevelWarn
+	}
+
+	slog.LogAttrs(
+		c,
+		level,
+		"Request handled",
+		slog.String("method", c.Request.Method),
+		slog.String("path", path),
+		slog.Int("status", status),
+		slog.Int64("latency_ms", time.Since(start).Milliseconds()),
+		// Size() is -1 when nothing was written to the response body
+		slog.Int("response_bytes", max(c.Writer.Size(), 0)),
+	)
 }
 
 /*
@@ -78,16 +125,47 @@ func (m *Middleware) RateLimit(c *gin.Context) {
 }
 
 /*
-Middleware that records the response status code as a Prometheus metric. Health and readiness probe requests are not
-recorded. Register this before gin.Recovery() so that panics recovered into 500 responses are counted.
+Middleware that records the response status code as a Prometheus metric.
+
+Health and readiness probe requests are not recorded to avoid inflating request volume. Register this before
+Middleware.Recovery() so that panics recovered into 500 responses are counted.
 */
 func (m *Middleware) RecordResponseStatus(c *gin.Context) {
 	c.Next()
 
 	path := c.FullPath()
-	if path == "/health" || path == "/ready" {
+	if _, ok := probePaths[path]; ok {
 		return
 	}
 
 	m.metrics.RecordResponse(strconv.Itoa(c.Writer.Status()))
+}
+
+/*
+Middleware that recovers from panics and responds with 500.
+
+Uses gin.RecoveryWithWriter() to create the middleware. The middleware replicates gin.Recovery()'s behavior but ensures
+logs are outputted in JSON format and gin does not dump to stderr.
+*/
+func (m *Middleware) Recovery(c *gin.Context) {
+	handler := func(c *gin.Context, err any) {
+		slog.ErrorContext(c, "Panic recovered", "panic", err, "stack", string(debug.Stack()))
+		c.AbortWithStatus(http.StatusInternalServerError)
+	}
+	gin.CustomRecoveryWithWriter(nil, handler)(c)
+}
+
+/*
+Middleware that checks if a request is by an authenticated user.
+
+Terminates middleware chain with 401 when request is unauthenticated.
+*/
+func (m *Middleware) RequireAuth(c *gin.Context) {
+	ok, _ := m.auth.IsAuthenticated(c)
+	if !ok {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": http.StatusText(http.StatusUnauthorized)})
+		return
+	}
+
+	c.Next()
 }

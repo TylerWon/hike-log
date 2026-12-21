@@ -51,6 +51,6 @@ func handleRecordDoesNotExistError(c *gin.Context, err error, id uint) {
 		c.JSON(http.StatusNotFound, gin.H{"error": http.StatusText(http.StatusNotFound)})
 		return
 	}
-	slog.Error("Failed to get record", "id", id, "err", err)
+	slog.ErrorContext(c, "Failed to get record", "id", id, "err", err)
 	c.JSON(http.StatusInternalServerError, gin.H{"error": http.StatusText(http.StatusInternalServerError)})
 }
