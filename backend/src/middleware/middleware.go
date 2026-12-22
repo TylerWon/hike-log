@@ -62,6 +62,8 @@ func New(auth auth.Auth, metrics *metrics.Metrics, frontendURL string) (*Middlew
 
 /*
 Creates the CORS middleware.
+
+Allows all HTTP methods and credentials to be exchanged (for cookie session authentication) for the given frontendURL.
 */
 func createCORSMiddleware(frontendURL string) gin.HandlerFunc {
 	cfg := cors.DefaultConfig()

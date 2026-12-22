@@ -2,6 +2,7 @@ package middleware_test
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -15,19 +16,21 @@ import (
 
 type middlewareTestSuite struct {
 	suite.Suite
-	auth       auth.Auth
-	metrics    *metrics.Metrics
-	middleware *middleware.Middleware
+	auth        auth.Auth
+	frontendURL string
+	metrics     *metrics.Metrics
+	middleware  *middleware.Middleware
 }
 
-func TestAuthTestSuite(t *testing.T) {
+func TestMiddlewareTestSuite(t *testing.T) {
 	suite.Run(t, new(middlewareTestSuite))
 }
 
 func (suite *middlewareTestSuite) SetupTest() {
+	suite.frontendURL = "http://localhost:5173"
 	suite.auth = testutils.NewAuth(suite.T(), config.AuthConfig{})
 	suite.metrics = metrics.New()
-	suite.middleware = testutils.NewMiddleware(suite.T(), suite.auth, suite.metrics, "")
+	suite.middleware = testutils.NewMiddleware(suite.T(), suite.auth, suite.metrics, suite.frontendURL)
 }
 
 // Returns the count for the response_total metric for the given response status.
@@ -47,13 +50,13 @@ func (suite *middlewareTestSuite) TestNew_ReturnsErrorWhenFrontendURLIsEmpty() {
 }
 
 func (suite *middlewareTestSuite) TestNew_ReturnsErrorWhenMetricsIsNil() {
-	m, err := middleware.New(suite.auth, nil, "http://localhost:5173")
+	m, err := middleware.New(suite.auth, nil, suite.frontendURL)
 	suite.Require().Nil(m)
 	suite.Require().Error(err)
 }
 
 func (suite *middlewareTestSuite) TestNew_CreatesMiddleware() {
-	m, err := middleware.New(suite.auth, metrics.New(), "http://localhost:5173")
+	m, err := middleware.New(suite.auth, metrics.New(), suite.frontendURL)
 	suite.Require().NotNil(m)
 	suite.Require().NoError(err)
 }
@@ -65,6 +68,46 @@ func (suite *middlewareTestSuite) TestAssignRequestID_GeneratesIDAndSetsResponse
 
 	suite.Require().NotEmpty(c.GetString(middleware.RequestIDKey))
 	suite.Require().NotEmpty(c.Writer.Header().Get(middleware.RequestIDHeader))
+}
+
+func (suite *middlewareTestSuite) TestCORS_SetsHeadersForFrontendOrigin() {
+	router := testutils.NewTestRouter(suite.T(), suite.middleware.CORS)
+
+	req := httptest.NewRequest("GET", "/ok", nil)
+	req.Header.Set("Origin", suite.frontendURL)
+	res := httptest.NewRecorder()
+	router.ServeHTTP(res, req)
+
+	suite.Require().Equal(http.StatusOK, res.Code)
+	suite.Require().Equal(suite.frontendURL, res.Header().Get("Access-Control-Allow-Origin"))
+	suite.Require().Equal("true", res.Header().Get("Access-Control-Allow-Credentials"))
+}
+
+func (suite *middlewareTestSuite) TestCORS_DoesNotSetHeadersForOtherOrigin() {
+	router := testutils.NewTestRouter(suite.T(), suite.middleware.CORS)
+
+	req := httptest.NewRequest("GET", "/ok", nil)
+	req.Header.Set("Origin", "http://test.com")
+	res := httptest.NewRecorder()
+	router.ServeHTTP(res, req)
+
+	suite.Require().Equal(http.StatusForbidden, res.Code)
+	suite.Require().Empty(res.Header().Get("Access-Control-Allow-Origin"))
+}
+
+func (suite *middlewareTestSuite) TestCORS_HandlesPreflightRequest() {
+	router := testutils.NewTestRouter(suite.T(), suite.middleware.CORS)
+
+	req := httptest.NewRequest("OPTIONS", "/ok", nil)
+	req.Header.Set("Origin", suite.frontendURL)
+	req.Header.Set("Access-Control-Request-Method", "GET")
+	res := httptest.NewRecorder()
+	router.ServeHTTP(res, req)
+
+	suite.Require().Equal(http.StatusNoContent, res.Code)
+	suite.Require().Equal(suite.frontendURL, res.Header().Get("Access-Control-Allow-Origin"))
+	suite.Require().Equal("true", res.Header().Get("Access-Control-Allow-Credentials"))
+	suite.Require().Contains(res.Header().Get("Access-Control-Allow-Methods"), "GET")
 }
 
 func (suite *middlewareTestSuite) TestLogRequest_DoesNotLogProbeRequests() {
