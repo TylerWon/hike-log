@@ -73,9 +73,12 @@ func main() {
 
 	metrics := metrics.New()
 
-	middleware := middleware.New(auth, metrics)
+	middleware, err := middleware.New(auth, metrics, cfg.FrontendURL)
+	if err != nil {
+		fatal("Failed to setup middleware", err)
+	}
 
-	appRouter, err := router.New(handler, middleware, cfg.FrontendURL)
+	appRouter, err := router.New(handler, middleware)
 	if err != nil {
 		fatal("Failed to setup router", err)
 	}

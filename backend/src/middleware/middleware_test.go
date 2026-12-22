@@ -27,7 +27,7 @@ func TestAuthTestSuite(t *testing.T) {
 func (suite *middlewareTestSuite) SetupTest() {
 	suite.auth = testutils.NewAuth(suite.T(), config.AuthConfig{})
 	suite.metrics = metrics.New()
-	suite.middleware = middleware.New(suite.auth, suite.metrics)
+	suite.middleware = testutils.NewMiddleware(suite.T(), suite.auth, suite.metrics, "")
 }
 
 // Returns the count for the response_total metric for the given response status.
@@ -40,9 +40,22 @@ func (suite *middlewareTestSuite) getResponseCount(status string) float64 {
 	)
 }
 
+func (suite *middlewareTestSuite) TestNew_ReturnsErrorWhenFrontendURLIsEmpty() {
+	m, err := middleware.New(suite.auth, metrics.New(), "")
+	suite.Require().Nil(m)
+	suite.Require().Error(err)
+}
+
+func (suite *middlewareTestSuite) TestNew_ReturnsErrorWhenMetricsIsNil() {
+	m, err := middleware.New(suite.auth, nil, "http://localhost:5173")
+	suite.Require().Nil(m)
+	suite.Require().Error(err)
+}
+
 func (suite *middlewareTestSuite) TestNew_CreatesMiddleware() {
-	m := middleware.New(suite.auth, metrics.New())
+	m, err := middleware.New(suite.auth, metrics.New(), "http://localhost:5173")
 	suite.Require().NotNil(m)
+	suite.Require().NoError(err)
 }
 
 func (suite *middlewareTestSuite) TestAssignRequestID_GeneratesIDAndSetsResponseHeader() {

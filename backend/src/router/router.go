@@ -5,22 +5,21 @@ import (
 
 	"github.com/TylerWon/hike-log/backend/src/handler"
 	"github.com/TylerWon/hike-log/backend/src/middleware"
-	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
 
 const apiBasePath = "/api/v1"
 
 // Creates a Gin router and registers middleware and API routes.
-func New(h *handler.Handler, m *middleware.Middleware, frontendURL string) (*gin.Engine, error) {
-	if frontendURL == "" {
-		return nil, errors.New("frontendURL is empty")
+func New(h *handler.Handler, m *middleware.Middleware) (*gin.Engine, error) {
+	if h == nil {
+		return nil, errors.New("handler is nil")
+	} else if m == nil {
+		return nil, errors.New("middleware is nil")
 	}
 
 	router := gin.New()
-	router.Use(m.RecordResponseStatus, gin.Logger(), gin.Recovery())
-
-	configureCORSMiddleware(router, frontendURL)
+	router.Use(m.AssignRequestID, m.RecordResponseStatus, m.LogRequest, m.Recovery, m.CORS)
 
 	apiRouteGroup := router.Group(apiBasePath)
 	RegisterAuthRoutes(apiRouteGroup, h.Auth, m)
@@ -30,18 +29,6 @@ func New(h *handler.Handler, m *middleware.Middleware, frontendURL string) (*gin
 	RegisterHealthRoutes(router, h.Health)
 
 	return router, nil
-}
-
-// Configures CORS middleware on the router.
-func configureCORSMiddleware(router *gin.Engine, frontendURL string) {
-	cfg := cors.DefaultConfig()
-
-	// Allow frontend to access API
-	cfg.AllowOrigins = []string{frontendURL}
-	// Allow frontend to pass session cookie for auth
-	cfg.AllowCredentials = true
-
-	router.Use(cors.New(cfg))
 }
 
 // Registers authentication API routes under the given routeGroup.

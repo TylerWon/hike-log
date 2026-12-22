@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/TylerWon/hike-log/backend/src/auth"
 	"github.com/TylerWon/hike-log/backend/src/metrics"
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -31,18 +33,60 @@ var probePaths = map[string]struct{}{
 
 // Middleware provides reusable middleware for API routes.
 type Middleware struct {
-	auth        auth.Auth
-	metrics     *metrics.Metrics
-	rateLimiter *RateLimiter
+	auth               auth.Auth
+	metrics            *metrics.Metrics
+	rateLimiter        *RateLimiter
+	corsMiddleware     gin.HandlerFunc
+	recoveryMiddleware gin.HandlerFunc
 }
 
 // Creates a new Middleware.
-func New(auth auth.Auth, metrics *metrics.Metrics) *Middleware {
+func New(auth auth.Auth, metrics *metrics.Metrics, frontendURL string) (*Middleware, error) {
+	if auth == nil {
+		return nil, errors.New("auth is nil")
+	} else if metrics == nil {
+		return nil, errors.New("metrics is nil")
+	} else if frontendURL == "" {
+		return nil, errors.New("frontendURL is empty")
+	}
+
 	return &Middleware{
 		auth:        auth,
 		metrics:     metrics,
 		rateLimiter: NewRateLimiter(RateLimit, RateWindow),
+		// Create CORS and recovery middleware once instead of on every request
+		corsMiddleware:     createCORSMiddleware(frontendURL),
+		recoveryMiddleware: createRecoveryMiddleware(),
+	}, nil
+}
+
+/*
+Creates the CORS middleware.
+*/
+func createCORSMiddleware(frontendURL string) gin.HandlerFunc {
+	cfg := cors.DefaultConfig()
+
+	// Allow frontend to access API
+	cfg.AllowOrigins = []string{frontendURL}
+	// Allow frontend to pass session cookie for auth
+	cfg.AllowCredentials = true
+
+	return cors.New(cfg)
+}
+
+/*
+Creates the Recovery middleware.
+
+The middleware replicates gin.Recovery()'s behavior but ensures logs are outputted in JSON format and gin does not dump
+to stderr.
+*/
+func createRecoveryMiddleware() gin.HandlerFunc {
+	handler := func(c *gin.Context, err any) {
+		slog.ErrorContext(c, "Panic recovered", "panic", err, "stack", string(debug.Stack()))
+		c.AbortWithStatus(http.StatusInternalServerError)
 	}
+
+	return gin.CustomRecoveryWithWriter(nil, handler)
 }
 
 /*
@@ -57,6 +101,13 @@ func (m *Middleware) AssignRequestID(c *gin.Context) {
 	c.Header(RequestIDHeader, id)
 
 	c.Next()
+}
+
+/*
+Middleware that handles Cross-Origin Resource Sharing (CORS) with the frontend.
+*/
+func (m *Middleware) CORS(c *gin.Context) {
+	m.corsMiddleware(c)
 }
 
 /*
@@ -143,16 +194,9 @@ func (m *Middleware) RecordResponseStatus(c *gin.Context) {
 
 /*
 Middleware that recovers from panics and responds with 500.
-
-Uses gin.RecoveryWithWriter() to create the middleware. The middleware replicates gin.Recovery()'s behavior but ensures
-logs are outputted in JSON format and gin does not dump to stderr.
 */
 func (m *Middleware) Recovery(c *gin.Context) {
-	handler := func(c *gin.Context, err any) {
-		slog.ErrorContext(c, "Panic recovered", "panic", err, "stack", string(debug.Stack()))
-		c.AbortWithStatus(http.StatusInternalServerError)
-	}
-	gin.CustomRecoveryWithWriter(nil, handler)(c)
+	m.recoveryMiddleware(c)
 }
 
 /*

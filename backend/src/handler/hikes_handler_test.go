@@ -42,7 +42,7 @@ func (suite *hikesHandlerTestSuite) SetupSuite() {
 	suite.s3Client = testutils.NewS3Client(suite.T(), "", config.AWSConfig{})
 	suite.photoStorage = testutils.NewPhotoStorage(suite.T(), suite.s3Client, "")
 	suite.auth = testutils.NewAuth(suite.T(), config.AuthConfig{})
-	suite.middleware = middleware.New(suite.auth, metrics.New())
+	suite.middleware = testutils.NewMiddleware(suite.T(), suite.auth, metrics.New(), "")
 	suite.router = testutils.NewHikesRouter(
 		suite.T(),
 		testutils.NewHikesHandler(suite.T(), suite.store, suite.photoStorage),
