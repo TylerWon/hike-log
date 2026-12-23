@@ -8,13 +8,19 @@ import (
 )
 
 // AuthHandler handles authentication API routes.
-type AuthHandler struct {
+type AuthHandler interface {
+	CheckAuth(c *gin.Context)
+	Login(c *gin.Context)
+}
+
+// authHandlerImpl is an implementation of the AuthHandler interface.
+type authHandlerImpl struct {
 	auth auth.Auth
 }
 
 // Creates a new AuthHandler.
-func NewAuthHandler(auth auth.Auth) *AuthHandler {
-	return &AuthHandler{auth: auth}
+func NewAuthHandler(auth auth.Auth) AuthHandler {
+	return &authHandlerImpl{auth: auth}
 }
 
 /*
@@ -22,7 +28,7 @@ Checks session cookie to see if a user is authenticated.
 
 Returns: 200 OK and [CheckAuthResponse].
 */
-func (h *AuthHandler) CheckAuth(c *gin.Context) {
+func (h *authHandlerImpl) CheckAuth(c *gin.Context) {
 	ok, _ := h.auth.IsAuthenticated(c)
 	c.JSON(http.StatusOK, CheckAuthResponse{Authenticated: ok})
 }
@@ -38,7 +44,7 @@ Returns:
  2. 400 Bad Request and an error message when input is bad
  3. 401 Unauthorized and an error message when authentication fails
 */
-func (h *AuthHandler) Login(c *gin.Context) {
+func (h *authHandlerImpl) Login(c *gin.Context) {
 	var req loginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

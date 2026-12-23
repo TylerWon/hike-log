@@ -1,11 +1,18 @@
 package router_test
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/TylerWon/hike-log/backend/src/auth"
+	"github.com/TylerWon/hike-log/backend/src/config"
 	"github.com/TylerWon/hike-log/backend/src/handler"
+	handlerMocks "github.com/TylerWon/hike-log/backend/src/handler/mocks"
+	"github.com/TylerWon/hike-log/backend/src/metrics"
 	"github.com/TylerWon/hike-log/backend/src/middleware"
 	"github.com/TylerWon/hike-log/backend/src/router"
+	"github.com/TylerWon/hike-log/backend/src/testutils"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/suite"
 )
@@ -37,7 +44,7 @@ func (suite *routerTestSuite) TestNew_ReturnsErrorWhenMiddlewareIsNil() {
 }
 
 func (suite *routerTestSuite) TestNew_CreatesRouter() {
-	h := &handler.Handler{}
+	h := testutils.NewHandler(suite.T(), nil, nil, nil, nil)
 	m := &middleware.Middleware{}
 	r, err := router.New(h, m)
 	suite.Require().NoError(err)
@@ -69,67 +76,115 @@ func (suite *routerTestSuite) TestNew_CreatesRouter() {
 	suite.Require().Contains(paths, "GET /ready")
 }
 
-// func (suite *routerTestSuite) TestRouterMiddleware_AssignsRequestID() {
+type routerMiddlewareTestSuite struct {
+	suite.Suite
+	auth        auth.Auth
+	frontendURL string
+	metrics     *metrics.Metrics
+	router      *gin.Engine
+}
 
-// }
+func TestRouterMiddlewareTestSuite(t *testing.T) {
+	suite.Run(t, new(routerMiddlewareTestSuite))
+}
 
-// func (suite *routerTestSuite) TestRouterMiddleware_RecordsResponseStatus() {
-// 	metricsObj := metrics.New()
-// 	middlewareObj := testutils.NewMiddleware(suite.T(), nil, metricsObj, "http://localhost:5173")
-// 	r, err := router.New(&handler.Handler{}, middlewareObj)
-// 	suite.Require().NotNil(r)
-// 	suite.Require().NoError(err)
+func (suite *routerMiddlewareTestSuite) SetupTest() {
+	gin.SetMode(gin.TestMode)
 
-// 	testutils.SendRequest(suite.T(), r, "GET", "/does-not-exist", nil)
+	mockHikesHandler := &handlerMocks.MockHikesHandler{
+		// Mock GET /api/v1/hikes route
+		ListHikesMock: func(ctx *gin.Context) { ctx.Status(200) },
+		// Mock POST /api/v1/hikes route
+		CreateHikeMock: func(ctx *gin.Context) { panic("boom") },
+	}
+	handler := testutils.NewHandler(suite.T(), nil, nil, mockHikesHandler, nil)
 
-// 	metricCount := testutils.GetCounterValue(
-// 		suite.T(),
-// 		metricsObj.Registry,
-// 		metrics.ResponseTotalMetric,
-// 		map[string]string{metrics.ResponseStatusLabel: "404"},
-// 	)
-// 	suite.Require().Equal(1.0, metricCount)
-// }
+	suite.auth = testutils.NewAuth(suite.T(), config.AuthConfig{})
+	suite.metrics = metrics.New()
+	suite.frontendURL = "http://localhost:5173"
+	middleware := testutils.NewMiddleware(
+		suite.T(),
+		suite.auth,
+		suite.metrics,
+		suite.frontendURL,
+	)
 
-// func (suite *routerTestSuite) TestRouterMiddleware_LogsRequest() {
-// 	buf := testutils.CaptureLogs(suite.T())
+	r, err := router.New(handler, middleware)
+	suite.Require().NoError(err)
+	suite.Require().NotNil(r)
 
-// 	h := &handler.Handler{}
-// 	m := &middleware.Middleware{}
-// 	r, err := router.New(h, m, "http://localhost:5173")
-// 	suite.Require().NoError(err)
-// 	suite.Require().NotNil(r)
+	suite.router = r
+}
 
-// 	testutils.SendRequest(suite.T(), r, "GET", "/hikes", nil)
+func (suite *routerMiddlewareTestSuite) TestRouterMiddleware_AssignsRequestID() {
+	res := testutils.SendRequest(suite.T(), suite.router, "GET", "/api/v1/hikes", nil)
+	suite.Require().NotEmpty(res.Header().Get(middleware.RequestIDHeader))
+}
 
-// 	lines := testutils.ParseLogs(suite.T(), buf)
-// 	suite.Require().Len(lines, 1)
-// 	line := lines[0]
-// 	suite.Require().Equal("Request handled", line["msg"])
-// 	suite.Require().Equal("INFO", line["level"])
-// 	suite.Require().Equal("GET", line["method"])
-// 	suite.Require().Equal("/hikes", line["path"])
-// 	suite.Require().Equal(float64(http.StatusOK), line["status"])
-// 	suite.Require().Greater(line["response_bytes"], 0)
-// 	suite.Require().Contains(line, "latency_ms")
-// 	suite.Require().NotEmpty(line[middleware.RequestIDKey])
-// }
+func (suite *routerMiddlewareTestSuite) TestRouterMiddleware_SetsCORSHeadersForFrontendOrigin() {
+	req := httptest.NewRequest("GET", "/api/v1/hikes", nil)
+	req.Header.Set("Origin", suite.frontendURL)
+	res := httptest.NewRecorder()
+	suite.router.ServeHTTP(res, req)
 
-// func (suite *routerTestSuite) TestRouterMiddleware_RecoversFromPanic() {
-// 	buf := testutils.CaptureLogs(suite.T())
-// 	router := testutils.NewTestRouter(
-// 		suite.T(),
-// 		gin.CustomRecovery(suite.middleware.RecoveryHandler),
-// 	)
+	suite.Require().Equal(http.StatusOK, res.Code)
+	suite.Require().Equal(suite.frontendURL, res.Header().Get("Access-Control-Allow-Origin"))
+	suite.Require().Equal("true", res.Header().Get("Access-Control-Allow-Credentials"))
+}
 
-// 	res := testutils.SendRequest(suite.T(), router, "GET", "/panic", nil)
+func (suite *routerMiddlewareTestSuite) TestRouterMiddleware_LogsRequest() {
+	buf := testutils.CaptureLogs(suite.T())
 
-// 	suite.Require().Equal(http.StatusInternalServerError, res.Code)
-// 	lines := testutils.ParseLogs(suite.T(), buf)
-// 	suite.Require().Len(lines, 1)
-// 	suite.Require().Equal("Panic recovered", lines[0]["msg"])
-// 	suite.Require().Equal("ERROR", lines[0]["level"])
-// 	suite.Require().Equal("boom", lines[0]["panic"])
-// 	suite.Require().NotEmpty(lines[0]["stack"])
-// 	suite.Require().Equal(float64(http.StatusInternalServerError), lines[1]["status"])
-// }
+	res := testutils.SendRequest(suite.T(), suite.router, "GET", "/api/v1/hikes", nil)
+
+	suite.Require().Equal(http.StatusOK, res.Code)
+
+	lines := testutils.ParseLogs(suite.T(), buf)
+	suite.Require().Len(lines, 1)
+	line := lines[0]
+	suite.Require().Equal("Request handled", line["msg"])
+	suite.Require().Equal("INFO", line["level"])
+	suite.Require().Equal("GET", line["method"])
+	suite.Require().Equal("/api/v1/hikes", line["path"])
+	suite.Require().Equal(float64(http.StatusOK), line["status"])
+	suite.Require().Equal(0.0, line["response_bytes"])
+	suite.Require().Contains(line, "latency_ms")
+	suite.Require().NotEmpty(line[middleware.RequestIDKey])
+}
+
+func (suite *routerMiddlewareTestSuite) TestRouterMiddleware_RecordsResponseStatus() {
+	res := testutils.SendRequest(suite.T(), suite.router, "GET", "/notfound", nil)
+
+	suite.Require().Equal(http.StatusNotFound, res.Code)
+
+	metricCount := testutils.GetCounterValue(
+		suite.T(),
+		suite.metrics.Registry,
+		metrics.ResponseTotalMetric,
+		map[string]string{metrics.ResponseStatusLabel: "404"},
+	)
+	suite.Require().Equal(1.0, metricCount)
+}
+
+func (suite *routerMiddlewareTestSuite) TestRouterMiddleware_RecoversFromPanic() {
+	buf := testutils.CaptureLogs(suite.T())
+
+	res := testutils.SendRequest(
+		suite.T(),
+		suite.router,
+		"POST",
+		"/api/v1/hikes",
+		nil,
+		testutils.CreateSessionCookie(suite.T(), suite.auth),
+	)
+
+	suite.Require().Equal(http.StatusInternalServerError, res.Code)
+
+	lines := testutils.ParseLogs(suite.T(), buf)
+	suite.Require().Len(lines, 2)
+	suite.Require().Equal("Panic recovered", lines[0]["msg"])
+	suite.Require().Equal("ERROR", lines[0]["level"])
+	suite.Require().Equal("boom", lines[0]["panic"])
+	suite.Require().NotEmpty(lines[0]["stack"])
+	suite.Require().Equal(float64(http.StatusInternalServerError), lines[1]["status"])
+}

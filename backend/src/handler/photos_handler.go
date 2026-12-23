@@ -11,14 +11,20 @@ import (
 )
 
 // PhotosHandler handles photo API routes.
-type PhotosHandler struct {
+type PhotosHandler interface {
+	DeletePhoto(c *gin.Context)
+	UpdatePhoto(c *gin.Context)
+}
+
+// photosHandlerImpl is an implementation of the PhotosHandler interface.
+type photosHandlerImpl struct {
 	photoStorage photostorage.PhotoStorage
 	store        store.Store
 }
 
 // Creates a new PhotosHandler.
-func NewPhotosHandler(store store.Store, photoStorage photostorage.PhotoStorage) *PhotosHandler {
-	return &PhotosHandler{photoStorage: photoStorage, store: store}
+func NewPhotosHandler(store store.Store, photoStorage photostorage.PhotoStorage) PhotosHandler {
+	return &photosHandlerImpl{photoStorage: photoStorage, store: store}
 }
 
 /*
@@ -33,7 +39,7 @@ Returns:
  2. 404 Not Found and an error message when the Photo does not exist
  3. 500 Internal Server Error and an error message when there is an unexpected error
 */
-func (h *PhotosHandler) DeletePhoto(c *gin.Context) {
+func (h *photosHandlerImpl) DeletePhoto(c *gin.Context) {
 	var params photoIDPathParam
 	if err := c.ShouldBindUri(&params); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -75,7 +81,7 @@ Returns:
  2. 404 Not Found and an error message when the Photo does not exist
  3. 500 Internal Server Error and an error message when there is an unexpected error
 */
-func (h *PhotosHandler) UpdatePhoto(c *gin.Context) {
+func (h *photosHandlerImpl) UpdatePhoto(c *gin.Context) {
 	var params photoIDPathParam
 	if err := c.ShouldBindUri(&params); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

@@ -11,7 +11,7 @@ import (
 )
 
 // Creates a router with only auth routes.
-func NewAuthRouter(t *testing.T, h *handler.AuthHandler, m *middleware.Middleware) *gin.Engine {
+func NewAuthRouter(t *testing.T, h handler.AuthHandler, m *middleware.Middleware) *gin.Engine {
 	t.Helper()
 
 	gin.SetMode(gin.TestMode)
@@ -21,7 +21,7 @@ func NewAuthRouter(t *testing.T, h *handler.AuthHandler, m *middleware.Middlewar
 }
 
 // Creates a router with only hike routes.
-func NewHikesRouter(t *testing.T, h *handler.HikesHandler, m *middleware.Middleware) *gin.Engine {
+func NewHikesRouter(t *testing.T, h handler.HikesHandler, m *middleware.Middleware) *gin.Engine {
 	t.Helper()
 
 	gin.SetMode(gin.TestMode)
@@ -31,7 +31,7 @@ func NewHikesRouter(t *testing.T, h *handler.HikesHandler, m *middleware.Middlew
 }
 
 // Creates a router with only photo routes.
-func NewPhotosRouter(t *testing.T, h *handler.PhotosHandler, m *middleware.Middleware) *gin.Engine {
+func NewPhotosRouter(t *testing.T, h handler.PhotosHandler, m *middleware.Middleware) *gin.Engine {
 	t.Helper()
 
 	gin.SetMode(gin.TestMode)
@@ -41,7 +41,7 @@ func NewPhotosRouter(t *testing.T, h *handler.PhotosHandler, m *middleware.Middl
 }
 
 // Creates a router with health and ready routes.
-func NewHealthRouter(t *testing.T, h *handler.HealthHandler) *gin.Engine {
+func NewHealthRouter(t *testing.T, h handler.HealthHandler) *gin.Engine {
 	t.Helper()
 
 	gin.SetMode(gin.TestMode)

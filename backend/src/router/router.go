@@ -19,7 +19,7 @@ func New(h *handler.Handler, m *middleware.Middleware) (*gin.Engine, error) {
 	}
 
 	router := gin.New()
-	router.Use(m.AssignRequestID, m.RecordResponseStatus, m.LogRequest, m.Recovery, m.CORS)
+	router.Use(m.AssignRequestID, m.LogRequest, m.RecordResponseStatus, m.Recovery, m.CORS)
 
 	apiRouteGroup := router.Group(apiBasePath)
 	RegisterAuthRoutes(apiRouteGroup, h.Auth, m)
@@ -32,7 +32,7 @@ func New(h *handler.Handler, m *middleware.Middleware) (*gin.Engine, error) {
 }
 
 // Registers authentication API routes under the given routeGroup.
-func RegisterAuthRoutes(routeGroup *gin.RouterGroup, h *handler.AuthHandler, m *middleware.Middleware) {
+func RegisterAuthRoutes(routeGroup *gin.RouterGroup, h handler.AuthHandler, m *middleware.Middleware) {
 	auth := routeGroup.Group("/auth")
 	{
 		auth.POST("", m.RateLimit, h.Login)
@@ -41,7 +41,7 @@ func RegisterAuthRoutes(routeGroup *gin.RouterGroup, h *handler.AuthHandler, m *
 }
 
 // Registers hike API routes under the given routeGroup.
-func RegisterHikesRoutes(routeGroup *gin.RouterGroup, h *handler.HikesHandler, m *middleware.Middleware) {
+func RegisterHikesRoutes(routeGroup *gin.RouterGroup, h handler.HikesHandler, m *middleware.Middleware) {
 	hikes := routeGroup.Group("/hikes")
 	{
 		hikes.GET("", h.ListHikes)
@@ -62,7 +62,7 @@ func RegisterHikesRoutes(routeGroup *gin.RouterGroup, h *handler.HikesHandler, m
 }
 
 // Registers photo API routes under the given routeGroup.
-func RegisterPhotosRoutes(routeGroup *gin.RouterGroup, h *handler.PhotosHandler, m *middleware.Middleware) {
+func RegisterPhotosRoutes(routeGroup *gin.RouterGroup, h handler.PhotosHandler, m *middleware.Middleware) {
 	photos := routeGroup.Group("/photos")
 	{
 		photo := photos.Group("/:photoId")
@@ -74,7 +74,7 @@ func RegisterPhotosRoutes(routeGroup *gin.RouterGroup, h *handler.PhotosHandler,
 }
 
 // Registers health and readiness probe routes on the given router.
-func RegisterHealthRoutes(router *gin.Engine, h *handler.HealthHandler) {
+func RegisterHealthRoutes(router *gin.Engine, h handler.HealthHandler) {
 	router.GET("/health", h.HealthCheck)
 	router.GET("/ready", h.ReadyCheck)
 }

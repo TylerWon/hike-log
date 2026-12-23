@@ -16,10 +16,10 @@ import (
 
 // Handler handles the request-response lifecycle for API routes.
 type Handler struct {
-	Auth   *AuthHandler
-	Health *HealthHandler
-	Hikes  *HikesHandler
-	Photos *PhotosHandler
+	Auth   AuthHandler
+	Health HealthHandler
+	Hikes  HikesHandler
+	Photos PhotosHandler
 }
 
 // Creates a new Handler.

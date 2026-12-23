@@ -136,7 +136,7 @@ func (suite *middlewareTestSuite) TestLogRequest_LogsRequest() {
 	suite.Require().Equal("GET", line["method"])
 	suite.Require().Equal("/ok", line["path"])
 	suite.Require().Equal(float64(http.StatusOK), line["status"])
-	suite.Require().Equal(float64(0), line["response_bytes"]) // nothing written to the response body
+	suite.Require().Equal(0.0, line["response_bytes"])
 	suite.Require().Contains(line, "latency_ms")
 }
 

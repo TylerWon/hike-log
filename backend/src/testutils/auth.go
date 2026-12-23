@@ -8,7 +8,7 @@ import (
 	"github.com/TylerWon/hike-log/backend/src/config"
 )
 
-// Creates a session cookie that can be attached to requests.
+// Creates a session cookie that can be attached to requests for authentication.
 func CreateSessionCookie(t *testing.T, authService auth.Auth) *http.Cookie {
 	t.Helper()
 
