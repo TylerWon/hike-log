@@ -11,6 +11,7 @@ import (
 
 	"github.com/TylerWon/hike-log/backend/src/config"
 	"github.com/TylerWon/hike-log/backend/src/s3client"
+	s3ClientMocks "github.com/TylerWon/hike-log/backend/src/s3client/mocks"
 	"github.com/TylerWon/hike-log/backend/src/testutils"
 	"github.com/stretchr/testify/suite"
 )
@@ -89,12 +90,12 @@ func (suite *s3ClientTestSuite) TestNew_CreatesClientForLocalEnvironment() {
 }
 
 func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsErrorWhenS3Errors() {
-	mockPresignClient := s3client.MockPresignClient{
+	mockPresignClient := s3ClientMocks.MockPresignClient{
 		PresignPutObjectResult: nil,
 		PresignPutObjectError:  errors.New("Something went wrong"),
 	}
 
-	s3Client := s3client.NewTestS3Client(&s3client.MockClient{}, &mockPresignClient, "hike-log")
+	s3Client := s3client.NewTestS3Client(&s3ClientMocks.MockClient{}, &mockPresignClient, "hike-log")
 
 	_, err := s3Client.CreatePresignedPutObjectRequest(context.TODO(), "abc", "application/json", 5000)
 	suite.Require().Error(err)
@@ -170,12 +171,12 @@ func (suite *s3ClientTestSuite) TestCreatePresignedPutObjectRequest_ReturnsPresi
 }
 
 func (suite *s3ClientTestSuite) TestDeleteObject_ReturnsErrorWhenS3Errors() {
-	mockClient := s3client.MockClient{
+	mockClient := s3ClientMocks.MockClient{
 		DeleteObjectResult: nil,
 		DeleteObjectError:  errors.New("Something went wrong"),
 	}
 
-	s3Client := s3client.NewTestS3Client(&mockClient, &s3client.MockPresignClient{}, "hike-log")
+	s3Client := s3client.NewTestS3Client(&mockClient, &s3ClientMocks.MockPresignClient{}, "hike-log")
 
 	_, err := s3Client.DeleteObject(context.TODO(), "abc")
 	suite.Require().Error(err)
@@ -204,12 +205,12 @@ func (suite *s3ClientTestSuite) TestDeleteObject_NoErrorWhenObjectDoesNotExist()
 }
 
 func (suite *s3ClientTestSuite) TestDeleteObjects_ReturnsErrorWhenS3Errors() {
-	mockClient := s3client.MockClient{
+	mockClient := s3ClientMocks.MockClient{
 		DeleteObjectsResult: nil,
 		DeleteObjectsError:  errors.New("Something went wrong"),
 	}
 
-	s3Client := s3client.NewTestS3Client(&mockClient, &s3client.MockPresignClient{}, "hike-log")
+	s3Client := s3client.NewTestS3Client(&mockClient, &s3ClientMocks.MockPresignClient{}, "hike-log")
 
 	_, err := s3Client.DeleteObjects(context.TODO(), []string{"abc", "def"})
 	suite.Require().Error(err)
@@ -254,12 +255,12 @@ func (suite *s3ClientTestSuite) TestDeleteObjects_NoErrorWhenObjectDoesNotExist(
 }
 
 func (suite *s3ClientTestSuite) TestDoesObjectExist_ReturnsErrorWhenS3Errors() {
-	mockClient := s3client.MockClient{
+	mockClient := s3ClientMocks.MockClient{
 		HeadObjectResult: nil,
 		HeadObjectError:  errors.New("Something went wrong"),
 	}
 
-	s3Client := s3client.NewTestS3Client(&mockClient, &s3client.MockPresignClient{}, "hike-log")
+	s3Client := s3client.NewTestS3Client(&mockClient, &s3ClientMocks.MockPresignClient{}, "hike-log")
 
 	_, err := s3Client.DoesObjectExist(context.TODO(), "abc")
 	suite.Require().Error(err)
@@ -289,12 +290,12 @@ func (suite *s3ClientTestSuite) TestDoesObjectExist_ReturnsTrueWhenObjectExists(
 }
 
 func (suite *s3ClientTestSuite) TestPutObject_ReturnsErrorWhenS3Errors() {
-	mockClient := s3client.MockClient{
+	mockClient := s3ClientMocks.MockClient{
 		PutObjectResult: nil,
 		PutObjectError:  errors.New("Something went wrong"),
 	}
 
-	s3Client := s3client.NewTestS3Client(&mockClient, &s3client.MockPresignClient{}, "hike-log")
+	s3Client := s3client.NewTestS3Client(&mockClient, &s3ClientMocks.MockPresignClient{}, "hike-log")
 
 	_, err := s3Client.PutObject(context.TODO(), "abc", strings.NewReader("content"), "text/plain")
 	suite.Require().Error(err)
