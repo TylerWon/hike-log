@@ -13,6 +13,7 @@ resources:
   - monitoring/alert-rules.yaml
   - monitoring/backend-service-monitor.yaml
   - monitoring/alertmanager-sealed-secret.yaml
+  - monitoring/grafana-sealed-secret.yaml
   - backend/configmap.yaml
   - backend/sealed-secret.yaml
   - backend/deployment.yaml

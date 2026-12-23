@@ -4,9 +4,51 @@
 defaultRules:
   create: false
 
-# Disable Grafana
+# Configure Grafana
 grafana:
-  enabled: false
+  enabled: true
+
+  # Do not deploy the default dashboards. The default Prometheus rules (and so their metrics) are disabled above.
+  defaultDashboardsEnabled: false
+
+  # Store data on a volume. This is for things created in the UI (ex. dashboards).
+  persistence:
+    enabled: true
+    size: 1Gi
+
+  # Do not scrape Grafana's own metrics
+  serviceMonitor:
+    enabled: false
+
+  # Use the admin credentials in the Secret "grafana-secret" (keys: admin-user, admin-password)
+  admin:
+    existingSecret: grafana-secret
+    userKey: admin-user
+    passwordKey: admin-password
+
+  # Configure sidecar containers running in the Grafana pod. The dashboard sidecar is not needed as we do not provision
+  # dashboards. The datasources sidecar is enabled so Grafana can access datasources (ex. Prometheus, Loki)
+  sidecar:
+    dashboards:
+      enabled: false
+    datasources:
+      enabled: true
+    # Resource limits apply to every sidecar. The sidecar is a Python process and was OOMKilled at startup with a 64Mi
+    # limit.
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+
+  # Set Grafana resource limits
+  resources:
+    requests:
+      cpu: 20m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
 
 # Disable scraping of cluster components we don't need metrics from
 kubeEtcd:
