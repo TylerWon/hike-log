@@ -1,0 +1,97 @@
+# Helm values for the Loki chart (grafana-community/helm-charts/loki)
+
+# Run Loki as one process. Other options run Loki components in separate pods which is overkill for a small app.
+deploymentMode: Monolithic
+
+loki:
+  # Disable multi-tenancy. Not necessary since only the hike-log application will use Loki
+  auth_enabled: false
+
+  commonConfig:
+    # Only require 1 ingester to acknowledge new logs instead of the default of 3 as Monolithic mode only runs 1
+    # ingester.
+    replication_factor: 1
+
+  # Store chunks (compressed log lines) and the index (maps label sets to chunks for querying) on the node's filesystem
+  storage:
+    type: filesystem
+
+  # Describe schema Loki should use to read and write its files
+  schemaConfig:
+    configs:
+      # Date this schema takes effect. Add another entry with a future date if the schema needs to be changed later.
+      - from: "2024-04-01"
+        # The index format
+        store: tsdb
+        # Where chunks are stored
+        object_store: filesystem
+        # Data layout version
+        schema: v13
+        index:
+          # Prefix for index file names
+          prefix: index_
+          # One index file per day. TSDB requires 24h
+          period: 24h
+
+  limits_config:
+    # Delete logs older than 7 days. Requires compactor.retention_enabled to be set to True in order to take effect.
+    retention_period: 168h
+
+  compactor:
+    # Scratch space that the compactor can use. In Loki's volume.
+    working_directory: /var/loki/compactor
+    # Tell compactor to delete logs older than limits_config.retention_period.
+    retention_enabled: true
+    # Where Loki keeps a record of delete requests. Need to set when retention_enabled is True.
+    delete_request_store: filesystem
+
+singleBinary:
+  # Single node cluster, more than 1 replica is unnecessary.
+  replicas: 1
+
+  # Not needed with a single replica.
+  podDisruptionBudget:
+    enabled: false
+
+  # Configure volume. Mounted at /var/loki in the pod.
+  persistence:
+    enabled: true
+    size: 4Gi
+    # K3s default StorageClass
+    storageClass: local-path
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+
+# Disable settings used by another deployment mode (SimpleScalable).
+write:
+  replicas: 0
+read:
+  replicas: 0
+backend:
+  replicas: 0
+
+# Disable the sidecar that loads alerting and recording rules from ConfigMaps. No rules are used.
+sidecar:
+  rules:
+    enabled: false
+
+# Disable components that are not needed on a single node
+# gateway - nginx in front of Loki. Not needed in monolithic deployment mode.
+gateway:
+  enabled: false
+# chunksCache and resultsCache - memcached pods used to speed up queries at scale
+chunksCache:
+  enabled: false
+resultsCache:
+  enabled: false
+# lokiCanary - checks that logs can be written and read back. Runs a pod on every node
+lokiCanary:
+  enabled: false
+# test - Helm test pod
+test:
+  enabled: false

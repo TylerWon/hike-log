@@ -27,20 +27,28 @@ grafana:
     passwordKey: admin-password
 
   # Configure sidecar containers running in the Grafana pod. The dashboard sidecar is not needed as we do not provision
-  # dashboards. The datasources sidecar is enabled so Grafana can access datasources (ex. Prometheus, Loki)
+  # dashboards. The datasources sidecar is enabled so Grafana can access datasources (ex. Prometheus, AlertManager, Loki)
   sidecar:
     dashboards:
       enabled: false
     datasources:
       enabled: true
-    # Resource limits apply to every sidecar. The sidecar is a Python process and was OOMKilled at startup with a 64Mi
-    # limit.
+    # Resource limits apply to every sidecar.
     resources:
       requests:
         cpu: 10m
         memory: 64Mi
       limits:
         memory: 128Mi
+
+  # Additional datasources. Prometheus and AlertManager are added by default.
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      # Cluster DNS name of the Loki service
+      url: http://loki.logging.svc.cluster.local:3100
 
   # Set Grafana resource limits
   resources:
@@ -126,6 +134,7 @@ prometheus:
       limits:
         memory: 768Mi
 
+    # Configure volume. Mounted at /prometheus in in the pod.
     storageSpec:
       volumeClaimTemplate:
         spec:

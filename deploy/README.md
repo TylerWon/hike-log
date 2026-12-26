@@ -10,7 +10,8 @@ K3s was used to bootstrap the Kubernetes cluster on the VPS. It comes with some 
 
 - `cert-manager` for generating TLS certificates to secure the Ingress
 - `sealed-secrets` for creating encrypted Secret manifests which can be added to version control
-- `kube-prometheus-stack` for Prometheus monitoring
+- `kube-prometheus-stack` for Prometheus monitoring, AlertManager alerts, and Grafana visualizations
+- `loki` for log storage
 
 All Kubernetes manifests for the application are located in [deploy/](.).
 
@@ -42,9 +43,10 @@ Prerequisites:
 4. Install `cert-manager`: `kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml`
 5. Install `sealed-secrets`: `kubectl apply -f https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/controller.yaml`
 6. Install `kube-prometheus-stack`: `helm install kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack --version 96.5.0 -f deploy/monitoring/kube-prometheus-stack-values.yaml -n monitoring --create-namespace`
-7. Recreate the `SealedSecret` manifests as the existing manifests use the public key from a different cluster's sealed-secrets controller. See below for details.
-8. Apply the manifests: `kubectl apply -k deploy`
-9. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
+7. Install `loki`: `helm install loki oci://ghcr.io/grafana-community/helm-charts/loki --version 22.6.0 -f deploy/logging/loki-values.yaml -n logging --create-namespace`
+8. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's sealed-secrets controller. See below for details on how to do this.
+9. Apply the manifests: `kubectl apply -k deploy`
+10. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
 
 ```shell
 kubectl get secret ci-cd-service-account-credentials-secret -o jsonpath='{.data.ca\.crt}'
@@ -108,7 +110,7 @@ Prometheus is used for monitoring the application and its infrastructure. It was
 
 The Prometheus dashboard can be accessed through port-forwarding: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 8080:9090` then go to [http://localhost:8080](http://localhost:8080)
 
-The Grafana dashboard can be accessed in a similar fashion and provides a less bare-bones interface: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 8081:80` then go to [http://localhost:8081](http://localhost:8081)
+The Grafana dashboard can be accessed in a similar fashion and provides a more useful interface: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 8081:80` then go to [http://localhost:8081](http://localhost:8081)
 
 ## Connecting to the VPS from your machine
 
