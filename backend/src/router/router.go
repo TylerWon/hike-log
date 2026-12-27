@@ -73,8 +73,7 @@ func RegisterPhotosRoutes(routeGroup *gin.RouterGroup, h handler.PhotosHandler, 
 	}
 }
 
-// Registers health and readiness probe routes on the given router.
+// Registers the health probe route on the given router.
 func RegisterHealthRoutes(router *gin.Engine, h handler.HealthHandler) {
 	router.GET("/health", h.HealthCheck)
-	router.GET("/ready", h.ReadyCheck)
 }

@@ -66,7 +66,7 @@ func main() {
 		fatal("Failed to setup auth", err)
 	}
 
-	handler, err := handler.NewHandler(db, store, photoStorage, auth)
+	handler, err := handler.NewHandler(store, photoStorage, auth)
 	if err != nil {
 		fatal("Failed to setup handler", err)
 	}

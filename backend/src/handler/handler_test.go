@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/TylerWon/hike-log/backend/src/auth"
-	"github.com/TylerWon/hike-log/backend/src/database"
 	"github.com/TylerWon/hike-log/backend/src/handler"
 	"github.com/TylerWon/hike-log/backend/src/photostorage"
 	"github.com/TylerWon/hike-log/backend/src/store"
@@ -21,7 +20,6 @@ func TestHandlerTestSuite(t *testing.T) {
 
 func (suite *handlerTestSuite) TestNewHandler_CreatesHandler() {
 	h, err := handler.NewHandler(
-		&database.MockDatabase{},
 		&store.MockStore{},
 		&photostorage.MockPhotoStorage{},
 		&auth.MockAuth{},

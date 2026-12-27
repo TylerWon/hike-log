@@ -46,9 +46,11 @@ spec:
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 10
+          # No designated readiness endpoint for backend, but use /health to prevent half-started Pods from receiving
+          # traffic
           readinessProbe:
             httpGet:
-              path: /ready
+              path: /health
               port: 8080
             initialDelaySeconds: 5
             periodSeconds: 5

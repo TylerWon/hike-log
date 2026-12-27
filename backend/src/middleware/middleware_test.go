@@ -110,14 +110,13 @@ func (suite *middlewareTestSuite) TestCORS_HandlesPreflightRequest() {
 	suite.Require().Contains(res.Header().Get("Access-Control-Allow-Methods"), "GET")
 }
 
-func (suite *middlewareTestSuite) TestLogRequest_DoesNotLogProbeRequests() {
+func (suite *middlewareTestSuite) TestLogRequest_DoesNotLogHealthProbeRequests() {
 	buf := testutils.CaptureLogs(suite.T())
 	// Use a router for LogRequest tests as it uses context.FullPath() which only returns a value when a router has a
 	// matched route
 	router := testutils.NewTestRouter(suite.T(), suite.middleware.LogRequest)
 
 	testutils.SendRequest(suite.T(), router, "GET", "/health", nil)
-	testutils.SendRequest(suite.T(), router, "GET", "/ready", nil)
 
 	suite.Require().Empty(strings.TrimSpace(buf.String()))
 }
@@ -209,11 +208,10 @@ func (suite *middlewareTestSuite) TestRecordResponseStatus_RecordsMetric() {
 	suite.Require().Equal(1.0, suite.getResponseCount("500"))
 }
 
-func (suite *middlewareTestSuite) TestRecordResponseStatus_DoesNotRecordProbeResponses() {
+func (suite *middlewareTestSuite) TestRecordResponseStatus_DoesNotRecordHealthProbeResponses() {
 	router := testutils.NewTestRouter(suite.T(), suite.middleware.RecordResponseStatus)
 
 	testutils.SendRequest(suite.T(), router, "GET", "/health", nil)
-	testutils.SendRequest(suite.T(), router, "GET", "/ready", nil)
 	testutils.SendRequest(suite.T(), router, "GET", "/notfound", nil)
 
 	suite.Require().Equal(0.0, suite.getResponseCount("200"))

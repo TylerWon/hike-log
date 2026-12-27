@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/TylerWon/hike-log/backend/src/auth"
-	"github.com/TylerWon/hike-log/backend/src/database"
 	"github.com/TylerWon/hike-log/backend/src/handler"
 	handlerMocks "github.com/TylerWon/hike-log/backend/src/handler/mocks"
 	"github.com/TylerWon/hike-log/backend/src/photostorage"
@@ -80,7 +79,7 @@ func NewPhotosHandler(t *testing.T, store store.Store, photoStorage photostorage
 }
 
 // Creates a HealthHandler to use during testing.
-func NewHealthHandler(t *testing.T, db database.Database) handler.HealthHandler {
+func NewHealthHandler(t *testing.T) handler.HealthHandler {
 	t.Helper()
-	return handler.NewHealthHandler(db)
+	return handler.NewHealthHandler()
 }

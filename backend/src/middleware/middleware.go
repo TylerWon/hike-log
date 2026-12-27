@@ -25,10 +25,9 @@ const (
 	RequestIDKey    = "request_id"
 )
 
-// A map for quick look-ups of liveness and readiness probe paths.
+// A map for quick look-ups of the liveness/readiness probe path.
 var probePaths = map[string]struct{}{
 	"/health": {},
-	"/ready":  {},
 }
 
 // Middleware provides reusable middleware for API routes.
@@ -115,9 +114,9 @@ func (m *Middleware) CORS(c *gin.Context) {
 /*
 Middleware that logs one structured line for every completed request.
 
-Logs the method, path pattern, status, latency and response size. Health and readiness probe requests are not logged.
-Register this after Middleware.AssignRequestID() so the line includes the request ID, and before Middleware.Recovery()
-so panics recovered into 500 responses are logged with status 500.
+Logs the method, path pattern, status, latency and response size. Health probe requests are not logged. Register this
+after Middleware.AssignRequestID() so the line includes the request ID, and before Middleware.Recovery() so panics
+recovered into 500 responses are logged with status 500.
 */
 func (m *Middleware) LogRequest(c *gin.Context) {
 	start := time.Now()
@@ -180,8 +179,8 @@ func (m *Middleware) RateLimit(c *gin.Context) {
 /*
 Middleware that records the response status code as a Prometheus metric.
 
-Health and readiness probe requests are not recorded to avoid inflating request volume. Register this before
-Middleware.Recovery() so that panics recovered into 500 responses are counted.
+Health probe requests are not recorded to avoid inflating request volume. Register this before Middleware.Recovery() so
+that panics recovered into 500 responses are counted.
 */
 func (m *Middleware) RecordResponseStatus(c *gin.Context) {
 	c.Next()

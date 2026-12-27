@@ -40,7 +40,7 @@ func NewPhotosRouter(t *testing.T, h handler.PhotosHandler, m *middleware.Middle
 	return r
 }
 
-// Creates a router with health and ready routes.
+// Creates a router with the health route.
 func NewHealthRouter(t *testing.T, h handler.HealthHandler) *gin.Engine {
 	t.Helper()
 
@@ -64,7 +64,6 @@ func NewTestRouter(t *testing.T, middlewares ...gin.HandlerFunc) *gin.Engine {
 	router.GET("/bad", func(c *gin.Context) { c.Status(http.StatusBadRequest) })
 	router.GET("/fail", func(c *gin.Context) { c.Status(http.StatusInternalServerError) })
 	router.GET("/health", func(c *gin.Context) { c.Status(http.StatusOK) })
-	router.GET("/ready", func(c *gin.Context) { c.Status(http.StatusOK) })
 	router.GET("/panic", func(c *gin.Context) { panic("boom") })
 
 	return router

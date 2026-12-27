@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	"github.com/TylerWon/hike-log/backend/src/auth"
-	"github.com/TylerWon/hike-log/backend/src/database"
 	"github.com/TylerWon/hike-log/backend/src/photostorage"
 	"github.com/TylerWon/hike-log/backend/src/store"
 	"github.com/gin-gonic/gin"
@@ -24,7 +23,6 @@ type Handler struct {
 
 // Creates a new Handler.
 func NewHandler(
-	db database.Database,
 	store store.Store,
 	photoStorage photostorage.PhotoStorage,
 	auth auth.Auth,
@@ -39,7 +37,7 @@ func NewHandler(
 
 	return &Handler{
 		Auth:   NewAuthHandler(auth),
-		Health: NewHealthHandler(db),
+		Health: NewHealthHandler(),
 		Hikes:  NewHikesHandler(store, photoStorage),
 		Photos: NewPhotosHandler(store, photoStorage),
 	}, nil
