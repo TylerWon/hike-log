@@ -24,15 +24,6 @@ rules:
   - apiGroups: ["bitnami.com"]
     resources: ["sealedsecrets"]
     verbs: ["get", "create", "patch"]
-  # The ServiceAccount and its credentials Secret
-  - apiGroups: [""]
-    resources: ["serviceaccounts"]
-    resourceNames: ["ci-cd-service-account"]
-    verbs: ["get", "patch"]
-  - apiGroups: [""]
-    resources: ["secrets"]
-    resourceNames: ["ci-cd-service-account-credentials-secret"]
-    verbs: ["get", "patch"]
   # This Role and its RoleBinding
   - apiGroups: ["rbac.authorization.k8s.io"]
     resources: ["roles"]
@@ -80,6 +71,34 @@ rules:
   - apiGroups: ["monitoring.grafana.com"]
     resources: ["podlogs"]
     verbs: ["get", "create", "patch"]
+  # This Role and its RoleBinding
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles"]
+    resourceNames: ["ci-cd-role"]
+    verbs: ["get", "patch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["rolebindings"]
+    resourceNames: ["ci-cd-role-binding"]
+    verbs: ["get", "patch"]
+
+
+# Role that allows the ServiceAccount to apply its own resources in the ci-cd namespace
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ci-cd-role
+  namespace: ci-cd
+rules:
+  # The ServiceAccount and its credentials Secret
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    resourceNames: ["ci-cd-service-account"]
+    verbs: ["get", "patch"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["ci-cd-service-account-credentials-secret"]
+    verbs: ["get", "patch"]
   # This Role and its RoleBinding
   - apiGroups: ["rbac.authorization.k8s.io"]
     resources: ["roles"]

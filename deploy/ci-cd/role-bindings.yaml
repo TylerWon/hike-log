@@ -7,7 +7,7 @@ metadata:
 subjects:
   - kind: ServiceAccount
     name: ci-cd-service-account
-    namespace: default
+    namespace: ci-cd
 roleRef:
   kind: Role
   name: ci-cd-role
@@ -24,7 +24,7 @@ metadata:
 subjects:
   - kind: ServiceAccount
     name: ci-cd-service-account
-    namespace: default
+    namespace: ci-cd
 roleRef:
   kind: Role
   name: ci-cd-role
@@ -41,7 +41,24 @@ metadata:
 subjects:
   - kind: ServiceAccount
     name: ci-cd-service-account
-    namespace: default
+    namespace: ci-cd
+roleRef:
+  kind: Role
+  name: ci-cd-role
+  apiGroup: rbac.authorization.k8s.io
+
+
+# Binds the ci-cd namespace CI/CD Role to the ServiceAccount
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ci-cd-role-binding
+  namespace: ci-cd
+subjects:
+  - kind: ServiceAccount
+    name: ci-cd-service-account
+    namespace: ci-cd
 roleRef:
   kind: Role
   name: ci-cd-role

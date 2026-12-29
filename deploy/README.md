@@ -38,24 +38,25 @@ Prerequisites:
 
 - `kubectl`, `helm`, `kubeseal` installed
 
-1. Connect to the VPS. See below for details.
+1. Connect to the VPS. See the "Connecting to the VPS from your machine" instructions below.
 2. Install k3s: `curl -sfL https://get.k3s.io | sh -s - server --secrets-encryption`
-3. Connect to the Kubernetes cluster from your machine. See below for details.
+3. Connect to the Kubernetes cluster from your machine. See the "Connecting to the Kubernetes cluster from your machine" instructions below.
 4. Install `cert-manager`: `kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml`
 5. Install `sealed-secrets`: `kubectl apply -f https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/controller.yaml`
 6. Install `kube-prometheus-stack`: `helm install kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack --version 96.5.0 -f deploy/monitoring/kube-prometheus-stack-values.yaml -n monitoring --create-namespace`
 7. Install `loki`: `helm install loki oci://ghcr.io/grafana-community/helm-charts/loki --version 22.6.0 -f deploy/logging/loki-values.yaml -n logging --create-namespace`
 8. Install `grafana-alloy`: `helm install alloy oci://ghcr.io/grafana/helm-charts/alloy --version 1.17.0 -f deploy/logging/alloy-values.yaml -n logging --create-namespace`
-9. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's sealed-secrets controller. See below for details on how to do this.
-10. Apply the manifests: `kubectl apply -k deploy`
-11. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
+9. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's sealed-secrets controller. See the "Creating a SealedSecret manifest" instructions below.
+10. Create the `ci-cd` namespace: `kubectl create namespace ci-cd`
+11. Apply the manifests: `kubectl apply -k deploy`
+12. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
 
 ```shell
-kubectl get secret ci-cd-service-account-credentials-secret -o jsonpath='{.data.ca\.crt}'
-kubectl get secret ci-cd-service-account-credentials-secret -o jsonpath='{.data.token}' | base64 --decode
+kubectl get secret ci-cd-service-account-credentials-secret -n ci-cd -o jsonpath='{.data.ca\.crt}'
+kubectl get secret ci-cd-service-account-credentials-secret -n ci-cd -o jsonpath='{.data.token}' | base64 --decode
 ```
 
-12. Edit the `KUBECONFIG` GitHub secret to use the credentials for the new CI/CD `ServiceAccount`:
+13. Edit the `KUBECONFIG` GitHub secret to use the credentials for the new CI/CD `ServiceAccount`:
 
 ```yaml
 apiVersion: v1
