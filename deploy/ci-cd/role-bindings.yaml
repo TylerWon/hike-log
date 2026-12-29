@@ -1,0 +1,48 @@
+# Binds the default namespace CI/CD Role to the ServiceAccount
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ci-cd-role-binding
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: ci-cd-service-account
+    namespace: default
+roleRef:
+  kind: Role
+  name: ci-cd-role
+  apiGroup: rbac.authorization.k8s.io
+
+
+# Binds the monitoring namespace CI/CD Role to the ServiceAccount
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ci-cd-role-binding
+  namespace: monitoring
+subjects:
+  - kind: ServiceAccount
+    name: ci-cd-service-account
+    namespace: default
+roleRef:
+  kind: Role
+  name: ci-cd-role
+  apiGroup: rbac.authorization.k8s.io
+
+
+# Binds the logging namespace CI/CD Role to the ServiceAccount
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ci-cd-role-binding
+  namespace: logging
+subjects:
+  - kind: ServiceAccount
+    name: ci-cd-service-account
+    namespace: default
+roleRef:
+  kind: Role
+  name: ci-cd-role
+  apiGroup: rbac.authorization.k8s.io

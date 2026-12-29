@@ -1,0 +1,73 @@
+# PodLogs that tell Alloy which pods to collect logs from. All resources are in the "logging" namespace and select pods
+# in other namespaces with a namespaceSelector.
+#
+# Each resource sets the labels "namespace", "pod" and "container" on the logs. We keep the label set small as
+# each unique combination of labels is a separate log stream in Loki.
+
+# PodLogs for the backend pods
+---
+apiVersion: monitoring.grafana.com/v1alpha2
+kind: PodLogs
+metadata:
+  name: backend-podlogs
+  namespace: logging
+spec:
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: default
+  selector:
+    matchLabels:
+      app: backend
+  relabelings:
+    - sourceLabels: [__meta_kubernetes_namespace]
+      targetLabel: namespace
+    - sourceLabels: [__meta_kubernetes_pod_name]
+      targetLabel: pod
+    - sourceLabels: [__meta_kubernetes_pod_container_name]
+      targetLabel: container
+
+
+# PodLogs for the frontend pods
+---
+apiVersion: monitoring.grafana.com/v1alpha2
+kind: PodLogs
+metadata:
+  name: frontend-podlogs
+  namespace: logging
+spec:
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: default
+  selector:
+    matchLabels:
+      app: frontend
+  relabelings:
+    - sourceLabels: [__meta_kubernetes_namespace]
+      targetLabel: namespace
+    - sourceLabels: [__meta_kubernetes_pod_name]
+      targetLabel: pod
+    - sourceLabels: [__meta_kubernetes_pod_container_name]
+      targetLabel: container
+
+
+# PodLogs for the Ingress controller (Traefik).
+---
+apiVersion: monitoring.grafana.com/v1alpha2
+kind: PodLogs
+metadata:
+  name: ingress-podlogs
+  namespace: logging
+spec:
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: kube-system
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  relabelings:
+    - sourceLabels: [__meta_kubernetes_namespace]
+      targetLabel: namespace
+    - sourceLabels: [__meta_kubernetes_pod_name]
+      targetLabel: pod
+    - sourceLabels: [__meta_kubernetes_pod_container_name]
+      targetLabel: container

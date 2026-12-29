@@ -1,0 +1,88 @@
+# Helm values for the Grafana Alloy chart (grafana/alloy)
+
+# Run Alloy as a StatefulSet that uses the Kubernetes API to obtain pod logs. Configure a volume for Alloy's data
+# directory. Alloy keeps the position it has read up to in each container's log there. Without it, positions are lost
+# when the pod restarts (ex. helm upgrade, OOM kill, node reboot) and Alloy reads every container's whole log again
+# resulting in duplicates.
+controller:
+  type: statefulset
+  replicas: 1
+  volumeClaimTemplates:
+    - metadata:
+        name: storage
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        # K3s default StorageClass
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 256Mi
+
+# Only grant Alloy access to the resources it needs. The chart's default rules also allow reading all Secrets and
+# ConfigMaps in the cluster, and nodes. Both lists must be non-empty as the chart's ClusterRole template joins them.
+rbac:
+  rules:
+    - apiGroups: [""]
+      # pods - allow Alloy to find pods selected in a PodLog CRDs
+      # pods/log - allow Alloy to fetch pod logs
+      resources: ["pods", "pods/log"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: ["monitoring.grafana.com"]
+      # podlogs - allow Alloy to read the PodLog CRDs
+      resources: ["podlogs"]
+      verbs: ["get", "list", "watch"]
+  clusterRules:
+    - apiGroups: [""]
+      # namespaces - allow Alloy to find namespaces selected in a PodLog CRDs
+      resources: ["namespaces"]
+      verbs: ["get", "list", "watch"]
+
+alloy:
+  # Where Alloy stores its data. Mount the volume from volumeClaimTemplates here.
+  storagePath: /var/lib/alloy/data
+  mounts:
+    extra:
+      - name: storage
+        mountPath: /var/lib/alloy/data
+
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+  # Configure Alloy with 3 components: one for log collection (loki.source.podlogs), processing (loki.process), and
+  # exporting (loki.write). Use Loki components since logs will be exported to Loki.
+  configMap:
+    content: |
+      // Tail the logs of pods selected by PodLogs resources and send every log entry collected to the processing 
+      // component labelled "pods".
+      loki.source.podlogs "pods" {
+        forward_to = [loki.process.pods.receiver]
+      }
+
+      // Process logs in 3 stages. Stages run in order for every log entry. Send the processed logs to the exporting 
+      // component labelled "loki".
+      loki.process "pods" {
+        forward_to = [loki.write.loki.receiver]
+
+        // Alloy reads existing logs from the start when it begins tailing a container but Loki rejects entries older 
+        // than its limit (168h) with an error, so drop them here instead.
+        stage.drop {
+          older_than          = "160h"
+          drop_counter_reason = "too_old"
+        }
+
+        // Drop labels added by loki.source.podlogs that repeat the namespace, pod and container labels.
+        stage.label_drop {
+          values = ["instance", "job"]
+        }
+      }
+
+      // Send logs to Loki
+      loki.write "loki" {
+        endpoint {
+          url = "http://loki.logging.svc.cluster.local:3100/loki/api/v1/push"
+        }
+      }

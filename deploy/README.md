@@ -12,6 +12,7 @@ K3s was used to bootstrap the Kubernetes cluster on the VPS. It comes with some 
 - `sealed-secrets` for creating encrypted Secret manifests which can be added to version control
 - `kube-prometheus-stack` for Prometheus monitoring, AlertManager alerts, and Grafana visualizations
 - `loki` for log storage
+- `grafana-alloy` for log collection
 
 All Kubernetes manifests for the application are located in [deploy/](.).
 
@@ -44,16 +45,17 @@ Prerequisites:
 5. Install `sealed-secrets`: `kubectl apply -f https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/controller.yaml`
 6. Install `kube-prometheus-stack`: `helm install kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack --version 96.5.0 -f deploy/monitoring/kube-prometheus-stack-values.yaml -n monitoring --create-namespace`
 7. Install `loki`: `helm install loki oci://ghcr.io/grafana-community/helm-charts/loki --version 22.6.0 -f deploy/logging/loki-values.yaml -n logging --create-namespace`
-8. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's sealed-secrets controller. See below for details on how to do this.
-9. Apply the manifests: `kubectl apply -k deploy`
-10. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
+8. Install `grafana-alloy`: `helm install alloy oci://ghcr.io/grafana/helm-charts/alloy --version 1.17.0 -f deploy/logging/alloy-values.yaml -n logging --create-namespace`
+9. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's sealed-secrets controller. See below for details on how to do this.
+10. Apply the manifests: `kubectl apply -k deploy`
+11. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
 
 ```shell
 kubectl get secret ci-cd-service-account-credentials-secret -o jsonpath='{.data.ca\.crt}'
 kubectl get secret ci-cd-service-account-credentials-secret -o jsonpath='{.data.token}' | base64 --decode
 ```
 
-11. Edit the `KUBECONFIG` GitHub secret to use the credentials for the new CI/CD `ServiceAccount`:
+12. Edit the `KUBECONFIG` GitHub secret to use the credentials for the new CI/CD `ServiceAccount`:
 
 ```yaml
 apiVersion: v1
@@ -75,8 +77,8 @@ contexts:
 current-context: hike-log
 ```
 
-12. Edit the DNS records in Cloudflare for [api.hikelog.tylerwon.com](https://api.hikelog.tylerwon.com) and [hikelog.tylerwon.com](https://hikelog.tylerwon.com) to point to the VPS
-13. Visit [hikelog.tylerwon.com](https://hikelog.tylerwon.com) and check application works
+13. Edit the DNS records in Cloudflare for [api.hikelog.tylerwon.com](https://api.hikelog.tylerwon.com) and [hikelog.tylerwon.com](https://hikelog.tylerwon.com) to point to the VPS
+14. Visit [hikelog.tylerwon.com](https://hikelog.tylerwon.com) and check application works
 
 ## Deployment process
 
@@ -84,7 +86,7 @@ current-context: hike-log
 
 Deployments are automated with the [deploy](../.github/workflows/deploy.yaml) GitHub workflow. Simply push a change to the `production` branch to run the workflow. Changes to the branch require a PR.
 
-The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). If you are using the workflow to deploy to a cluster for the first time, these manifests should be applied manually first so the credentials can be added to a GitHub secret for the workflow.
+The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). If you are using the workflow to deploy to a cluster for the first time, these manifests should be applied manually first so the credentials can be added to a GitHub secret for the workflow. This is covered in the "Kubernetes cluster set-up" instructions.
 
 ### Rolling back
 
