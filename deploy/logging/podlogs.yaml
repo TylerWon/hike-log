@@ -1,7 +1,7 @@
 # PodLogs that tell Alloy which pods to collect logs from. All resources are in the "logging" namespace and select pods
 # in other namespaces with a namespaceSelector.
 #
-# Each resource sets the labels "namespace", "pod" and "container" on the logs. We keep the label set small as
+# Each resource sets the labels "namespace", "pod", "container" and "app" on the logs. We keep the label set small as
 # each unique combination of labels is a separate log stream in Loki.
 
 # PodLogs for the backend pods
@@ -25,6 +25,8 @@ spec:
       targetLabel: pod
     - sourceLabels: [__meta_kubernetes_pod_container_name]
       targetLabel: container
+    - sourceLabels: [__meta_kubernetes_pod_label_app]
+      targetLabel: app
 
 
 # PodLogs for the frontend pods
@@ -48,6 +50,8 @@ spec:
       targetLabel: pod
     - sourceLabels: [__meta_kubernetes_pod_container_name]
       targetLabel: container
+    - sourceLabels: [__meta_kubernetes_pod_label_app]
+      targetLabel: app
 
 
 # PodLogs for the Ingress controller (Traefik).
@@ -71,3 +75,5 @@ spec:
       targetLabel: pod
     - sourceLabels: [__meta_kubernetes_pod_container_name]
       targetLabel: container
+    - sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+      targetLabel: app
