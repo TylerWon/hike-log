@@ -114,6 +114,13 @@ The Prometheus dashboard can be accessed through port-forwarding: `kubectl -n mo
 
 The Grafana dashboard can be accessed in a similar fashion and provides a more useful interface: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 8081:80` then go to [http://localhost:8081](http://localhost:8081)
 
+## Logging
+
+Logs are collected from the backend, frontend, and ingress pods with Grafana Alloy and shipped to Loki for storage.
+Loki has been configured as a data source for Grafana so logs can be queried through the Grafana dashboard: Go to  
+"Explore" and pick Loki as the data source. Filter on labels such as namespace, pod, and container to narrow down the
+logs to the ones you want.
+
 ## Connecting to the VPS from your machine
 
 1. Open a terminal
