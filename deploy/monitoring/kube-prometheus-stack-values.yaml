@@ -166,7 +166,7 @@ alertmanager:
       group_by: [alertname]
       group_wait: 30s
       group_interval: 5m
-      repeat_interval: 4h
+      repeat_interval: 8760h # 1 year (prevent alerts from repeating)
       routes:
         # Login rate limit alert. Grouped per client IP and request path so each IP produces its own message.
         - receiver: discord-no-resolved
