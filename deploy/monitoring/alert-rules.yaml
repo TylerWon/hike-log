@@ -6,7 +6,7 @@ metadata:
   namespace: monitoring
 spec:
   groups:
-    - name: backend-application
+    - name: backend
       rules:
         # Fires when the rate limit was exceeded for the login endpoint in the last 5 minutes.
         - alert: LoginRateLimitExceeded
@@ -14,7 +14,7 @@ spec:
             # Branch 1: Check if a counter for an IP grew in the last 5 minutes
             (
               sum by (client_ip, request_path) (
-                increase(rate_limit_exceeded_total{request_path="/api/v1/auth"}[5m])
+                increase(rate_limit_exceeded_total{namespace="app", request_path="/api/v1/auth"}[5m])
               ) > 0
             )
             or
@@ -22,11 +22,11 @@ spec:
             # an IP is rate limited as increase() in branch 1 returns nothing for a counter with a single sample.
             (
               sum by (client_ip, request_path) (
-                rate_limit_exceeded_total{request_path="/api/v1/auth"}
+                rate_limit_exceeded_total{namespace="app", request_path="/api/v1/auth"}
               )
               unless
               sum by (client_ip, request_path) (
-                rate_limit_exceeded_total{request_path="/api/v1/auth"} offset 5m
+                rate_limit_exceeded_total{namespace="app", request_path="/api/v1/auth"} offset 5m
               )
             )
           for: 0m
@@ -41,12 +41,12 @@ spec:
         - alert: BackendHigh5xxRate
           expr: |
             (
-              sum(rate(response_total{response_status=~"5.."}[5m]))
+              sum(rate(response_total{namespace="app", response_status=~"5.."}[5m]))
               /
-              sum(rate(response_total{}[5m]))
+              sum(rate(response_total{namespace="app"}[5m]))
             ) > 0.05
             and
-            sum(increase(response_total{}[5m])) >= 10
+            sum(increase(response_total{namespace="app"}[5m])) >= 10
           for: 10m
           labels:
             severity: warning
@@ -54,19 +54,33 @@ spec:
             summary: "Backend 5xx responses above 5%"
             description: "{{ $value | humanizePercentage }} of backend responses were 5xx over the last 5 minutes."
 
-    - name: backend-containers
-      rules:
+        # Fires when fewer than 50% of the backend pods have been available for 10 minutes. Compares available replicas
+        # with desired replicas, so missing, Pending, not Ready, CrashLoopBackOff and ImagePullBackOff pods all count as
+        # unhealthy. A deployment scaled to 0 returns NaN and does not fire.
+        - alert: BackendPodsUnhealthy
+          expr: |
+            (
+              kube_deployment_status_replicas_available{namespace="app", deployment="backend-deployment"}
+              / kube_deployment_spec_replicas{namespace="app", deployment="backend-deployment"}
+            ) < 0.5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Fewer than 50% of backend pods are healthy"
+            description: "Only {{ $value | humanizePercentage }} of backend-deployment pods have been available for 10 minutes"
+
         # Fires when a backend container's CPU usage was above 80% of its limit over the last 5 minutes, for 10
         # minutes. Evaluated per container, so each pod and container alerts on its own.
         - alert: BackendContainerHighCPU
           expr: |
             # Exclude the series for the pod as a whole (container!="") and the pause container (container!="POD") from
             # the calculation
-            sum by (pod, container) (
-              rate(container_cpu_usage_seconds_total{pod=~"backend-deployment-.+", container!="", container!="POD"}[5m])
+            sum by (namespace, pod, container) (
+              rate(container_cpu_usage_seconds_total{namespace="app", pod=~"backend-deployment-.+", container!="", container!="POD"}[5m])
             )
-            / on (pod, container)
-            kube_pod_container_resource_limits{pod=~"backend-deployment-.+", resource="cpu"}
+            / on (namespace, pod, container)
+            kube_pod_container_resource_limits{namespace="app", pod=~"backend-deployment-.+", resource="cpu"}
             > 0.8
           for: 10m
           labels:
@@ -79,11 +93,11 @@ spec:
         # per container, so each pod and container alerts on its own.
         - alert: BackendContainerHighMemory
           expr: |
-            sum by (pod, container) (
-              container_memory_working_set_bytes{pod=~"backend-deployment-.+", container!="", container!="POD"}
+            sum by (namespace, pod, container) (
+              container_memory_working_set_bytes{namespace="app", pod=~"backend-deployment-.+", container!="", container!="POD"}
             )
-            / on (pod, container)
-            kube_pod_container_resource_limits{pod=~"backend-deployment-.+", resource="memory"}
+            / on (namespace, pod, container)
+            kube_pod_container_resource_limits{namespace="app", pod=~"backend-deployment-.+", resource="memory"}
             > 0.8
           for: 10m
           labels:
@@ -92,19 +106,35 @@ spec:
             summary: "Backend container memory above 80%"
             description: "Memory usage of container {{ $labels.container }} in pod {{ $labels.pod }} is {{ $value | humanizePercentage }}"
 
-    - name: frontend-containers
+    - name: frontend
       rules:
+        # Fires when fewer than 50% of the frontend pods have been available for 10 minutes. Compares available replicas
+        # with desired replicas, so missing, Pending, not Ready, CrashLoopBackOff and ImagePullBackOff pods all count as
+        # unhealthy. A deployment scaled to 0 returns NaN and does not fire.
+        - alert: FrontendPodsUnhealthy
+          expr: |
+            (
+              kube_deployment_status_replicas_available{namespace="app", deployment="frontend-deployment"}
+              / kube_deployment_spec_replicas{namespace="app", deployment="frontend-deployment"}
+            ) < 0.5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Fewer than 50% of frontend pods are healthy"
+            description: "Only {{ $value | humanizePercentage }} of frontend-deployment pods have been available for 10 minutes"
+
         # Fires when a frontend container's CPU usage was above 80% of its limit over the last 5 minutes, for 10
         # minutes. Evaluated per container, so each pod and container alerts on its own.
         - alert: FrontendContainerHighCPU
           expr: |
             # Exclude the series for the pod as a whole (container!="") and the pause container (container!="POD") from
             # the calculation
-            sum by (pod, container) (
-              rate(container_cpu_usage_seconds_total{pod=~"frontend-deployment-.+", container!="", container!="POD"}[5m])
+            sum by (namespace, pod, container) (
+              rate(container_cpu_usage_seconds_total{namespace="app", pod=~"frontend-deployment-.+", container!="", container!="POD"}[5m])
             )
-            / on (pod, container)
-            kube_pod_container_resource_limits{pod=~"frontend-deployment-.+", resource="cpu"}
+            / on (namespace, pod, container)
+            kube_pod_container_resource_limits{namespace="app", pod=~"frontend-deployment-.+", resource="cpu"}
             > 0.8
           for: 10m
           labels:
@@ -117,11 +147,11 @@ spec:
         # per container, so each pod and container alerts on its own.
         - alert: FrontendContainerHighMemory
           expr: |
-            sum by (pod, container) (
-              container_memory_working_set_bytes{pod=~"frontend-deployment-.+", container!="", container!="POD"}
+            sum by (namespace, pod, container) (
+              container_memory_working_set_bytes{namespace="app", pod=~"frontend-deployment-.+", container!="", container!="POD"}
             )
-            / on (pod, container)
-            kube_pod_container_resource_limits{pod=~"frontend-deployment-.+", resource="memory"}
+            / on (namespace, pod, container)
+            kube_pod_container_resource_limits{namespace="app", pod=~"frontend-deployment-.+", resource="memory"}
             > 0.8
           for: 10m
           labels:
