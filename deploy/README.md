@@ -129,7 +129,11 @@ Prometheus is used for monitoring the application and its infrastructure. It was
 
 The Prometheus dashboard can be accessed through port-forwarding: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 8080:9090` then go to [http://localhost:8080](http://localhost:8080)
 
-The Grafana dashboard can be accessed in a similar fashion and provides a more useful interface: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 8081:80` then go to [http://localhost:8081](http://localhost:8081)
+The Grafana dashboard can be accessed in a similar fashion and provides a more useful interface: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 8081:80` then go to [http://localhost:8081](http://localhost:8081).
+
+### Grafana metrics dashboard
+
+A dashboard has been configured in Grafana that displays important metrics for the application. It can be found at "Dashboards" > "Important metrics". It is defined as a ConfigMap in this repo: [grafana-dashboard.yaml](./monitoring/grafana-dashboard.yaml). To make changes to it, modify it in the Grafana UI, export the dashboard as JSON using the "V2 Resource" model, and replace the JSON in grafana-dashboard.yaml with what was exported.
 
 ## Logging
 

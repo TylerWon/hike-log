@@ -6,4 +6,5 @@ resources:
   - alert-rules.yaml
   - alertmanager-sealed-secret.yaml
   - backend-service-monitor.yaml
+  - grafana-dashboard.yaml
   - grafana-sealed-secret.yaml
