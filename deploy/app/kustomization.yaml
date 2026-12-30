@@ -1,0 +1,14 @@
+# Application resources. Included by deploy/kustomization.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - backend/configmap.yaml
+  - backend/deployment.yaml
+  - backend/metrics-service.yaml
+  - backend/sealed-secret.yaml
+  - backend/service.yaml
+  - frontend/deployment.yaml
+  - frontend/service.yaml
+  - ingress.yaml
+  - tls-cert/tls-cert-issuer-sealed-secret.yaml
+  - tls-cert/tls-cert-issuer.yaml

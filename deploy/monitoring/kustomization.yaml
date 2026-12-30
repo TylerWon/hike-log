@@ -1,0 +1,9 @@
+# Monitoring resources. Included by deploy/kustomization.yaml. The Helm values file in this folder is not a Kubernetes
+# resource, it is used by `helm upgrade`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - alert-rules.yaml
+  - alertmanager-sealed-secret.yaml
+  - backend-service-monitor.yaml
+  - grafana-sealed-secret.yaml

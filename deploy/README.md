@@ -48,8 +48,8 @@ Prerequisites:
 8. Install `grafana-alloy`: `helm install alloy oci://ghcr.io/grafana/helm-charts/alloy --version 1.17.0 -f deploy/logging/alloy-values.yaml -n logging --create-namespace`
 9. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's `sealed-secrets` controller. See the "Creating a SealedSecret manifest" instructions below.
 10. Create the `ci-cd` and `app` namespaces: `kubectl create namespace ci-cd` and `kubectl create namespace app`
-11. Apply the CI/CD manifests: `kubectl apply -R -f deploy/ci-cd`. These create the `ServiceAccount`s used by the CI/CD `deploy` workflow. To prevent the workflow from modifying its own permissions of what it can access in the cluster, these manifests are excluded from `kustomization.yaml` and must be applied manually.
-12. Apply the remaining manifests: `kubectl apply -k deploy`
+11. Apply the manifests: `kubectl apply -k deploy`
+12. Apply the CI/CD manifests: `kubectl apply -k deploy/ci-cd`. These create the `ServiceAccount`s used by the CI/CD `deploy` workflow. Since the base kustomization file is used by the workflow, the CI/CD manifests are excluded from it to prevent the workflow from modifying its own permissions of what it can access in the cluster, and must be applied separately.
 13. Obtain the certificate authority data and token from the "app-ci-cd-service-account-credentials-secret" `Secret`:
 
 ```shell
@@ -144,7 +144,7 @@ logs to the ones you want.
 
 Deployments are automated with the [deploy](../.github/workflows/deploy.yaml) GitHub workflow. Simply open a PR on the `production` branch then merge it to run the workflow. It will test the frontend and backend, build new images for the frontend and backend, update Helm charts in the Kubernetes cluster, then deploy application resources to the Kubernetes cluster.
 
-The workflow authenticates with the cluster using two `ServiceAccount`s located in [ci-cd](./ci-cd/): one for updating Helm charts, and another for deploying normal Kubernetes resources. To prevent the workflow from modifying its own permissions of what it can access in the cluster, these manifests are excluded from `kustomization.yaml` and must be applied manually any time they are changed. All other resources are deployed automatically by the workflow.
+The workflow authenticates with the cluster using two `ServiceAccount`s located in [ci-cd](./ci-cd/): one for updating Helm charts, and another for deploying normal Kubernetes resources. To prevent the workflow from modifying its own permissions of what it can access in the cluster, these manifests are excluded from the base kustomization file and must be applied manually any time they are changed. All other resources are deployed automatically by the workflow.
 
 If a deploy went bad, revert the last PR on the `production` branch.
 
@@ -152,7 +152,7 @@ If a deploy went bad, revert the last PR on the `production` branch.
 
 Deploys can also be performed manually through the CLI.
 
-To deploy most of the application resources, run `kubectl apply -k deploy`. This deploys all the resources specified in the [kustomization.yaml](./kustomization.yaml) file to the cluster. Individual resources can be deployed using `kubectl apply -f <path to file>`. As mentioned aboved, changes to the ci-cd `ServiceAccount`s must are not included in the kustomization file and must be applied separately: `kubectl apply -R -f deploy/ci-cd`.
+To deploy most of the application resources, run `kubectl apply -k deploy`. This deploys all the resources specified in the [kustomization.yaml](./kustomization.yaml) file to the cluster. Individual resources can be deployed using `kubectl apply -f <path to file>`. As mentioned aboved, changes to the ci-cd `ServiceAccount`s must are not included in the kustomization file and must be applied separately: `kubectl apply -k deploy/ci-cd`.
 
 To deploy changes to Helm charts (i.e. for `kube-prometheus-stack`, `alloy`, or `loki`), run `helm upgrade` with the same release name and chart version the chart was installed with. For example, to update `kube-prometheus-stack`: `helm upgrade kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack --version 96.5.0 -f deploy/monitoring/kube-prometheus-stack-values.yaml -n monitoring`.
 

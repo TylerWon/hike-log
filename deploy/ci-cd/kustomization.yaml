@@ -1,0 +1,12 @@
+# CI/CD resources. Excluded from deploy/kustomization.yaml as these resources require cluster-admin permissions to be
+# applied successfully.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - app/role-bindings.yaml
+  - app/roles.yaml
+  - app/secret.yaml
+  - app/service-account.yaml
+  - helm/cluster-role-binding.yaml
+  - helm/secret.yaml
+  - helm/service-account.yaml
