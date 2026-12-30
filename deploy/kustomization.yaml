@@ -1,4 +1,4 @@
-# Entry point for applying all application manifests. Used by the deploy GitHub workflow.
+# Entry point for applying all Kubernetes manifests (except CI/CD ones). Used by the deploy GitHub workflow.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -12,10 +12,6 @@ resources:
   - app/ingress.yaml
   - app/tls-cert/tls-cert-issuer-sealed-secret.yaml
   - app/tls-cert/tls-cert-issuer.yaml
-  - ci-cd/roles.yaml
-  - ci-cd/role-bindings.yaml
-  - ci-cd/secret.yaml
-  - ci-cd/service-account.yaml
   - logging/podlogs.yaml
   - monitoring/alert-rules.yaml
   - monitoring/alertmanager-sealed-secret.yaml

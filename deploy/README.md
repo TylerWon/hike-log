@@ -46,17 +46,18 @@ Prerequisites:
 6. Install `kube-prometheus-stack`: `helm install kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack --version 96.5.0 -f deploy/monitoring/kube-prometheus-stack-values.yaml -n monitoring --create-namespace`
 7. Install `loki`: `helm install loki oci://ghcr.io/grafana-community/helm-charts/loki --version 22.6.0 -f deploy/logging/loki-values.yaml -n logging --create-namespace`
 8. Install `grafana-alloy`: `helm install alloy oci://ghcr.io/grafana/helm-charts/alloy --version 1.17.0 -f deploy/logging/alloy-values.yaml -n logging --create-namespace`
-9. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's sealed-secrets controller. See the "Creating a SealedSecret manifest" instructions below.
+9. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's `sealed-secrets` controller. See the "Creating a SealedSecret manifest" instructions below.
 10. Create the `ci-cd` and `app` namespaces: `kubectl create namespace ci-cd` and `kubectl create namespace app`
-11. Apply the manifests: `kubectl apply -k deploy`
-12. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
+11. Apply the CI/CD manifests: `kubectl apply -R -f deploy/ci-cd`. These create the `ServiceAccount`s used by the CI/CD `deploy` workflow. To prevent the workflow from modifying its own permissions of what it can access in the cluster, these manifests are excluded from `kustomization.yaml` and must be applied manually.
+12. Apply the remaining manifests: `kubectl apply -k deploy`
+13. Obtain the certificate authority data and token from the "app-ci-cd-service-account-credentials-secret" `Secret`:
 
 ```shell
-kubectl get secret ci-cd-service-account-credentials-secret -n ci-cd -o jsonpath='{.data.ca\.crt}'
-kubectl get secret ci-cd-service-account-credentials-secret -n ci-cd -o jsonpath='{.data.token}' | base64 --decode
+kubectl get secret app-ci-cd-service-account-credentials-secret -n ci-cd -o jsonpath='{.data.ca\.crt}'
+kubectl get secret app-ci-cd-service-account-credentials-secret -n ci-cd -o jsonpath='{.data.token}' | base64 --decode
 ```
 
-13. Edit the `KUBECONFIG` GitHub secret to use the credentials for the new CI/CD `ServiceAccount`:
+14. Edit the `APP_KUBECONFIG` GitHub secret to use the credentials obtained in the previous step:
 
 ```yaml
 apiVersion: v1
@@ -67,31 +68,46 @@ clusters:
       server: https://<VPS_IP_ADDRESS>:6443
       certificate-authority-data: <BASE64_CA_CRT>
 users:
-  - name: hike-log-ci-cd-user
+  - name: hike-log-app-ci-cd-user
     user:
       token: <TOKEN>
 contexts:
   - name: hike-log
     context:
       cluster: hike-log-cluster
-      user: hike-log-ci-cd-user
+      user: hike-log-app-ci-cd-user
 current-context: hike-log
 ```
 
-13. Edit the DNS records in Cloudflare for [api.hikelog.tylerwon.com](https://api.hikelog.tylerwon.com) and [hikelog.tylerwon.com](https://hikelog.tylerwon.com) to point to the VPS
-14. Visit [hikelog.tylerwon.com](https://hikelog.tylerwon.com) and check application works
+15. Repeat for the "helm-ci-cd-service-account-credentials-secret" `Secret` and edit the `HELM_KUBECONFIG` GitHub secret:
 
-## Deployment process
+```shell
+kubectl get secret helm-ci-cd-service-account-credentials-secret -n ci-cd -o jsonpath='{.data.ca\.crt}'
+kubectl get secret helm-ci-cd-service-account-credentials-secret -n ci-cd -o jsonpath='{.data.token}' | base64 --decode
+```
 
-### The `deploy` workflow
+```yaml
+apiVersion: v1
+kind: Config
+clusters:
+  - name: hike-log-cluster
+    cluster:
+      server: https://<VPS_IP_ADDRESS>:6443
+      certificate-authority-data: <BASE64_CA_CRT>
+users:
+  - name: hike-log-helm-ci-cd-user
+    user:
+      token: <TOKEN>
+contexts:
+  - name: hike-log
+    context:
+      cluster: hike-log-cluster
+      user: hike-log-helm-ci-cd-user
+current-context: hike-log
+```
 
-Deployments are automated with the [deploy](../.github/workflows/deploy.yaml) GitHub workflow. Simply push a change to the `production` branch to run the workflow. Changes to the branch require a PR.
-
-The workflow authenticates with the cluster using the ServiceAccount defined in [ci-cd/](./ci-cd). If you are using the workflow to deploy to a cluster for the first time, these manifests should be applied manually first so the credentials can be added to a GitHub secret for the workflow. This is covered in the "Kubernetes cluster set-up" instructions.
-
-### Rolling back
-
-If a deploy went bad, revert the last PR on the `production` branch.
+16. Edit the DNS records in Cloudflare for [api.hikelog.tylerwon.com](https://api.hikelog.tylerwon.com) and [hikelog.tylerwon.com](https://hikelog.tylerwon.com) to point to the VPS
+17. Visit [hikelog.tylerwon.com](https://hikelog.tylerwon.com) and check application works
 
 ## Secrets management
 
@@ -121,6 +137,24 @@ Logs are collected from the backend, frontend, and ingress pods with Grafana All
 Loki has been configured as a data source for Grafana so logs can be queried through the Grafana dashboard: Go to  
 "Explore" and pick Loki as the data source. Filter on labels such as namespace, pod, and container to narrow down the
 logs to the ones you want.
+
+## Deployment
+
+### Automated deploys
+
+Deployments are automated with the [deploy](../.github/workflows/deploy.yaml) GitHub workflow. Simply open a PR on the `production` branch then merge it to run the workflow. It will test the frontend and backend, build new images for the frontend and backend, update Helm charts in the Kubernetes cluster, then deploy application resources to the Kubernetes cluster.
+
+The workflow authenticates with the cluster using two `ServiceAccount`s located in [ci-cd](./ci-cd/): one for updating Helm charts, and another for deploying normal Kubernetes resources. To prevent the workflow from modifying its own permissions of what it can access in the cluster, these manifests are excluded from `kustomization.yaml` and must be applied manually any time they are changed. All other resources are deployed automatically by the workflow.
+
+If a deploy went bad, revert the last PR on the `production` branch.
+
+### Manual deploys
+
+Deploys can also be performed manually through the CLI.
+
+To deploy most of the application resources, run `kubectl apply -k deploy`. This deploys all the resources specified in the [kustomization.yaml](./kustomization.yaml) file to the cluster. Individual resources can be deployed using `kubectl apply -f <path to file>`. As mentioned aboved, changes to the ci-cd `ServiceAccount`s must are not included in the kustomization file and must be applied separately: `kubectl apply -R -f deploy/ci-cd`.
+
+To deploy changes to Helm charts (i.e. for `kube-prometheus-stack`, `alloy`, or `loki`), run `helm upgrade` with the same release name and chart version the chart was installed with. For example, to update `kube-prometheus-stack`: `helm upgrade kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack --version 96.5.0 -f deploy/monitoring/kube-prometheus-stack-values.yaml -n monitoring`.
 
 ## Connecting to the VPS from your machine
 

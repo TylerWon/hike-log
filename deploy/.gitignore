@@ -1,3 +1,4 @@
 *secret*.yaml
 !*sealed-secret*.yaml
-!ci-cd/secret.yaml
+!ci-cd/app/secret.yaml
+!ci-cd/helm/secret.yaml

@@ -1,0 +1,55 @@
+# Roles used by the app CI/CD ServiceAccount. Each Role only allows the necessary resources to be applied in its
+# namespace. Applying a resource needs get, create and patch.
+
+# Role that allows the ServiceAccount to apply the application resources in the app namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: app-ci-cd-role
+  namespace: app
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "services"]
+    verbs: ["get", "create", "patch"]
+  # Deployments also need list and watch for `kubectl rollout status` check
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "create", "patch"]
+  - apiGroups: ["cert-manager.io"]
+    resources: ["issuers"]
+    verbs: ["get", "create", "patch"]
+  - apiGroups: ["bitnami.com"]
+    resources: ["sealedsecrets"]
+    verbs: ["get", "create", "patch"]
+
+
+# Role that allows the ServiceAccount to apply the monitoring resources in the monitoring namespace
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: app-ci-cd-role
+  namespace: monitoring
+rules:
+  - apiGroups: ["bitnami.com"]
+    resources: ["sealedsecrets"]
+    verbs: ["get", "create", "patch"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["prometheusrules", "servicemonitors"]
+    verbs: ["get", "create", "patch"]
+
+
+# Role that allows the ServiceAccount to apply the logging resources in the logging namespace
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: app-ci-cd-role
+  namespace: logging
+rules:
+  - apiGroups: ["monitoring.grafana.com"]
+    resources: ["podlogs"]
+    verbs: ["get", "create", "patch"]
