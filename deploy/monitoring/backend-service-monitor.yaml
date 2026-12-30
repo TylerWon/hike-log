@@ -7,12 +7,12 @@ metadata:
 spec:
   namespaceSelector:
     matchNames:
-      - default
+      - app
   selector:
     matchLabels:
       app: backend
       metrics: "true"
   endpoints:
-    # Must use the name of a the port instead of number
+    # Must use the name of the port instead of number
     - port: metrics
       path: /metrics

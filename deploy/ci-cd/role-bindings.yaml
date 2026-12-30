@@ -1,9 +1,9 @@
-# Binds the default namespace CI/CD Role to the ServiceAccount
+# Binds the app namespace CI/CD Role to the ServiceAccount
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: ci-cd-role-binding
-  namespace: default
+  namespace: app
 subjects:
   - kind: ServiceAccount
     name: ci-cd-service-account

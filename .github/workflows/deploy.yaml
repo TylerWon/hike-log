@@ -134,5 +134,5 @@ jobs:
 
       - name: Wait for rollouts
         run: |
-          kubectl rollout status deployment/backend-deployment --timeout=180s
-          kubectl rollout status deployment/frontend-deployment --timeout=180s
+          kubectl rollout status -n app deployment/backend-deployment --timeout=180s
+          kubectl rollout status -n app deployment/frontend-deployment --timeout=180s

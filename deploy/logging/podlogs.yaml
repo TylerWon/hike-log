@@ -14,7 +14,7 @@ metadata:
 spec:
   namespaceSelector:
     matchLabels:
-      kubernetes.io/metadata.name: default
+      kubernetes.io/metadata.name: app
   selector:
     matchLabels:
       app: backend
@@ -39,7 +39,7 @@ metadata:
 spec:
   namespaceSelector:
     matchLabels:
-      kubernetes.io/metadata.name: default
+      kubernetes.io/metadata.name: app
   selector:
     matchLabels:
       app: frontend

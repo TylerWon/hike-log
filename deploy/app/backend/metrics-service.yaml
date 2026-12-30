@@ -5,6 +5,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: backend-metrics-service
+  namespace: app
   labels:
     app: backend
     # Distinguishes this Service from backend-service, which has the same "app" label

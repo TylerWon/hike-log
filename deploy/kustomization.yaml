@@ -2,25 +2,25 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ci-cd/service-account.yaml
+  - app/backend/configmap.yaml
+  - app/backend/deployment.yaml
+  - app/backend/metrics-service.yaml
+  - app/backend/sealed-secret.yaml
+  - app/backend/service.yaml
+  - app/frontend/deployment.yaml
+  - app/frontend/service.yaml
+  - app/ingress.yaml
+  - app/tls-cert/tls-cert-issuer-sealed-secret.yaml
+  - app/tls-cert/tls-cert-issuer.yaml
   - ci-cd/roles.yaml
   - ci-cd/role-bindings.yaml
   - ci-cd/secret.yaml
-  - tls-cert/tls-cert-issuer-sealed-secret.yaml
-  - tls-cert/tls-cert-issuer.yaml
-  - monitoring/alert-rules.yaml
-  - monitoring/backend-service-monitor.yaml
-  - monitoring/alertmanager-sealed-secret.yaml
-  - monitoring/grafana-sealed-secret.yaml
+  - ci-cd/service-account.yaml
   - logging/podlogs.yaml
-  - backend/configmap.yaml
-  - backend/sealed-secret.yaml
-  - backend/deployment.yaml
-  - backend/service.yaml
-  - backend/metrics-service.yaml
-  - frontend/deployment.yaml
-  - frontend/service.yaml
-  - ingress.yaml
+  - monitoring/alert-rules.yaml
+  - monitoring/alertmanager-sealed-secret.yaml
+  - monitoring/backend-service-monitor.yaml
+  - monitoring/grafana-sealed-secret.yaml
 # Override the tag of the images used by the Deployments. The deploy workflow changes these to the newest tag when it
 # runs. Do not edit by hand.
 images:

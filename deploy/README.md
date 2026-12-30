@@ -47,7 +47,7 @@ Prerequisites:
 7. Install `loki`: `helm install loki oci://ghcr.io/grafana-community/helm-charts/loki --version 22.6.0 -f deploy/logging/loki-values.yaml -n logging --create-namespace`
 8. Install `grafana-alloy`: `helm install alloy oci://ghcr.io/grafana/helm-charts/alloy --version 1.17.0 -f deploy/logging/alloy-values.yaml -n logging --create-namespace`
 9. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's sealed-secrets controller. See the "Creating a SealedSecret manifest" instructions below.
-10. Create the `ci-cd` namespace: `kubectl create namespace ci-cd`
+10. Create the `ci-cd` and `app` namespaces: `kubectl create namespace ci-cd` and `kubectl create namespace app`
 11. Apply the manifests: `kubectl apply -k deploy`
 12. Obtain the certificate authority data and token from the "ci-cd-service-account-credentials-secret" `Secret`:
 

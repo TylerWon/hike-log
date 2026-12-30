@@ -8,6 +8,7 @@ metadata:
     # The cert-manager Issuer that will be used to issue the TLS certificate for this Ingress
     cert-manager.io/issuer: tls-cert-issuer
   name: ingress
+  namespace: app
 spec:
   rules:
     # Frontend routing

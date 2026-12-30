@@ -1,12 +1,12 @@
 # Roles used by the CI/CD ServiceAccount. Each Role only allows the necessary resources to be applied in its namespace.
 # Applying a resource needs get, create and patch.
 
-# Role that allows the ServiceAccount to apply the application resources in the default namespace
+# Role that allows the ServiceAccount to apply the application resources in the app namespace
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: ci-cd-role
-  namespace: default
+  namespace: app
 rules:
   - apiGroups: [""]
     resources: ["configmaps", "services"]

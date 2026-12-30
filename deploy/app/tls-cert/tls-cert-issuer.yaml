@@ -5,6 +5,7 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: tls-cert-issuer
+  namespace: app
 spec:
   acme:
     # Contact email for expiry/account notices
