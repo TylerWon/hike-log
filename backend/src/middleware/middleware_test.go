@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/TylerWon/hike-log/backend/src/auth"
 	"github.com/TylerWon/hike-log/backend/src/config"
@@ -167,12 +168,15 @@ func (suite *middlewareTestSuite) TestLogRequest_SetsLogLevelByResponseStatus() 
 
 func (suite *middlewareTestSuite) TestRateLimit_AllowsWhenUnderLimitDisallowsWhenOverLimit() {
 	metricLabels := map[string]string{metrics.ClientIPLabel: "1.2.3.4", metrics.RequestPathLabel: ""}
+	limit := 10
+	window := 15 * time.Minute
+	rateLimiter := middleware.NewRateLimiter(limit, window)
 
-	for i := range middleware.RateLimit + 5 {
+	for i := range limit + 5 {
 		c := testutils.NewGinContext(suite.T(), nil)
 		c.Request.RemoteAddr = "1.2.3.4:12345"
 
-		suite.middleware.RateLimit(c)
+		suite.middleware.RateLimit(rateLimiter)(c)
 
 		res := c.Writer
 		metricCount := testutils.GetCounterValue(
@@ -182,13 +186,13 @@ func (suite *middlewareTestSuite) TestRateLimit_AllowsWhenUnderLimitDisallowsWhe
 			metricLabels,
 		)
 
-		if i < middleware.RateLimit {
+		if i < limit {
 			suite.Require().False(c.IsAborted())
 			suite.Require().Equal(0.0, metricCount)
 		} else {
 			suite.Require().Equal(http.StatusTooManyRequests, res.Status())
 			suite.Require().True(c.IsAborted())
-			suite.Require().Equal(float64((i%middleware.RateLimit)+1), metricCount)
+			suite.Require().Equal(float64((i%limit)+1), metricCount)
 		}
 	}
 }

@@ -16,11 +16,6 @@ import (
 )
 
 const (
-	RateLimit  = 10
-	RateWindow = 15 * time.Minute
-)
-
-const (
 	RequestIDHeader = "X-Request-ID"
 	RequestIDKey    = "request_id"
 )
@@ -34,7 +29,6 @@ var probePaths = map[string]struct{}{
 type Middleware struct {
 	auth               auth.Auth
 	metrics            *metrics.Metrics
-	rateLimiter        *RateLimiter
 	corsMiddleware     gin.HandlerFunc
 	recoveryMiddleware gin.HandlerFunc
 }
@@ -50,9 +44,8 @@ func New(auth auth.Auth, metrics *metrics.Metrics, frontendURL string) (*Middlew
 	}
 
 	return &Middleware{
-		auth:        auth,
-		metrics:     metrics,
-		rateLimiter: NewRateLimiter(RateLimit, RateWindow),
+		auth:    auth,
+		metrics: metrics,
 		// Create CORS and recovery middleware once instead of on every request
 		corsMiddleware:     createCORSMiddleware(frontendURL),
 		recoveryMiddleware: createRecoveryMiddleware(),
@@ -155,25 +148,28 @@ func (m *Middleware) LogRequest(c *gin.Context) {
 }
 
 /*
-Middleware that rate limits requests by client IP.
+Returns a middleware that rate limits requests using the given RateLimiter.
 
-Terminates middleware chain with 429 when the limit is exceeded.
+RateLimiter rate limits requests by client IP. The middleware terminates the middleware chain with 429 when the limit is
+exceeded.
 */
-func (m *Middleware) RateLimit(c *gin.Context) {
-	clientIP := c.ClientIP()
-	if !m.rateLimiter.IsAllowed(clientIP) {
-		// Returns the Gin route pattern that matched the request. A parameterized route will contain its placeholders.
-		// For example, "/user/:id"
-		path := c.FullPath()
+func (m *Middleware) RateLimit(rateLimiter *RateLimiter) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		clientIP := c.ClientIP()
+		if !rateLimiter.IsAllowed(clientIP) {
+			// Returns the Gin route pattern that matched the request. A parameterized route will contain its placeholders.
+			// For example, "/user/:id"
+			path := c.FullPath()
 
-		slog.Warn("Rate limit exceeded", "client_ip", clientIP, "request_path", path)
-		m.metrics.RecordRateLimitExceeded(clientIP, path)
+			slog.Warn("Rate limit exceeded", "client_ip", clientIP, "request_path", path)
+			m.metrics.RecordRateLimitExceeded(clientIP, path)
 
-		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": http.StatusText(http.StatusTooManyRequests)})
-		return
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": http.StatusText(http.StatusTooManyRequests)})
+			return
+		}
+
+		c.Next()
 	}
-
-	c.Next()
 }
 
 /*

@@ -2,6 +2,7 @@ package router
 
 import (
 	"errors"
+	"time"
 
 	"github.com/TylerWon/hike-log/backend/src/handler"
 	"github.com/TylerWon/hike-log/backend/src/middleware"
@@ -33,9 +34,11 @@ func New(h *handler.Handler, m *middleware.Middleware) (*gin.Engine, error) {
 
 // Registers authentication API routes under the given routeGroup.
 func RegisterAuthRoutes(routeGroup *gin.RouterGroup, h handler.AuthHandler, m *middleware.Middleware) {
+	loginRateLimiter := middleware.NewRateLimiter(10, 15*time.Minute)
+
 	auth := routeGroup.Group("/auth")
 	{
-		auth.POST("", m.RateLimit, h.Login)
+		auth.POST("", m.RateLimit(loginRateLimiter), h.Login)
 		auth.GET("", h.CheckAuth)
 	}
 }
