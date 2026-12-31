@@ -51,7 +51,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Backend 5xx responses above 5%"
+            summary: "Backend 5xx responses above 5% for the last 5 minutes"
             description: "{{ $value | humanizePercentage }} of backend responses were 5xx over the last 5 minutes."
 
         # Fires when fewer than 50% of the backend pods have been available for 10 minutes. Compares available replicas
@@ -67,7 +67,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Fewer than 50% of backend pods are healthy"
+            summary: "Fewer than 50% of backend pods are healthy for the last 10 minutes"
             description: "Only {{ $value | humanizePercentage }} of backend-deployment pods have been available for 10 minutes"
 
         # Fires when a backend container's CPU usage was above 80% of its limit over the last 5 minutes, for 10
@@ -86,7 +86,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Backend container CPU above 80%"
+            summary: "Backend container CPU above 80% for the last 10 minutes"
             description: "CPU usage of container {{ $labels.container }} in pod {{ $labels.pod }} is {{ $value | humanizePercentage }}"
 
         # Fires when a backend container's memory usage was above 80% of its limit for the last 10 minutes. Evaluated
@@ -103,7 +103,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Backend container memory above 80%"
+            summary: "Backend container memory above 80% for the last 10 minutes"
             description: "Memory usage of container {{ $labels.container }} in pod {{ $labels.pod }} is {{ $value | humanizePercentage }}"
 
     - name: frontend
@@ -121,7 +121,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Fewer than 50% of frontend pods are healthy"
+            summary: "Fewer than 50% of frontend pods are healthy for the last 10 minutes"
             description: "Only {{ $value | humanizePercentage }} of frontend-deployment pods have been available for 10 minutes"
 
         # Fires when a frontend container's CPU usage was above 80% of its limit over the last 5 minutes, for 10
@@ -140,7 +140,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Frontend container CPU above 80%"
+            summary: "Frontend container CPU above 80% for the last 10 minutes"
             description: "CPU usage of container {{ $labels.container }} in pod {{ $labels.pod }} is {{ $value | humanizePercentage }}"
 
         # Fires when a frontend container's memory usage was above 80% of its limit for the last 10 minutes. Evaluated
@@ -157,7 +157,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Frontend container memory above 80%"
+            summary: "Frontend container memory above 80% for the last 10 minutes"
             description: "Memory usage of container {{ $labels.container }} in pod {{ $labels.pod }} is {{ $value | humanizePercentage }}"
 
     - name: cluster-nodes
@@ -169,7 +169,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Node CPU above 80%"
+            summary: "Node CPU above 80% for the last 10 minutes"
             description: "CPU usage of node {{ $labels.instance }} is {{ $value | humanizePercentage }}."
 
         # Fires when a node's memory usage was above 80% for the last 10 minutes.
@@ -179,7 +179,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Node memory above 80%"
+            summary: "Node memory above 80% for the last 10 minutes"
             description: "Memory usage of node {{ $labels.instance }} is {{ $value | humanizePercentage }}."
 
         # Fires when a node's disk usage was above 80% for the last 10 minutes.
@@ -193,5 +193,5 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "Node disk above 80%"
+            summary: "Node disk above 80% for the last 10 minutes"
             description: "Disk usage of node {{ $labels.instance }} is {{ $value | humanizePercentage }}."
