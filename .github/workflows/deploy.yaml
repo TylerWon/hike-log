@@ -127,21 +127,21 @@ jobs:
           helm upgrade kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack \
             --version "${KUBE_PROMETHEUS_STACK_VERSION}" \
             -f deploy/monitoring/kube-prometheus-stack-values.yaml \
-            -n monitoring --atomic
+            -n monitoring --rollback-on-failure
 
       - name: Upgrade loki
         run: |
           helm upgrade loki oci://ghcr.io/grafana-community/helm-charts/loki \
             --version "${LOKI_VERSION}" \
             -f deploy/logging/loki-values.yaml \
-            -n logging --atomic
+            -n logging --rollback-on-failure
 
       - name: Upgrade alloy
         run: |
           helm upgrade alloy oci://ghcr.io/grafana/helm-charts/alloy \
             --version "${ALLOY_VERSION}" \
             -f deploy/logging/alloy-values.yaml \
-            -n logging --atomic
+            -n logging --rollback-on-failure
 
   deploy-app:
     runs-on: ubuntu-latest
