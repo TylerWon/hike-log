@@ -49,7 +49,7 @@ Prerequisites:
 9. Recreate the `SealedSecret` manifests as the existing manifests are encrypted using the public key from a different cluster's `sealed-secrets` controller. See the "Creating a SealedSecret manifest" instructions below.
 10. Create the `ci-cd` and `app` namespaces: `kubectl create namespace ci-cd` and `kubectl create namespace app`
 11. Apply the manifests: `kubectl apply -k deploy`
-12. Apply the CI/CD manifests: `kubectl apply -k deploy/ci-cd`. These create the `ServiceAccount`s used by the CI/CD `deploy` workflow. Since the base kustomization file is used by the workflow, the CI/CD manifests are excluded from it to prevent the workflow from modifying its own permissions of what it can access in the cluster, and must be applied separately.
+12. Apply the CI/CD manifests: `kubectl apply -k deploy/ci-cd`. These create the `ServiceAccount`s used by the CI/CD `deploy` workflow. Since the base kustomization file is used by the workflow, the CI/CD manifests are excluded from it to prevent the workflow from modifying its own permissions, and must be applied separately.
 13. Obtain the certificate authority data and token from the "app-ci-cd-service-account-credentials-secret" `Secret`:
 
 ```shell

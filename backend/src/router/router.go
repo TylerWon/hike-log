@@ -2,6 +2,7 @@ package router
 
 import (
 	"errors"
+	"net/http"
 	"time"
 
 	"github.com/TylerWon/hike-log/backend/src/handler"
@@ -76,7 +77,8 @@ func RegisterPhotosRoutes(routeGroup *gin.RouterGroup, h handler.PhotosHandler, 
 	}
 }
 
-// Registers the health probe route on the given router.
+// Registers the health probe routes on the given router.
 func RegisterHealthRoutes(router *gin.Engine, h handler.HealthHandler) {
-	router.GET("/health", h.HealthCheck)
+	// Register /health for both HEAD and GET as both method types are commonly used for health checks
+	router.Match([]string{http.MethodGet, http.MethodHead}, "/health", h.HealthCheck)
 }
