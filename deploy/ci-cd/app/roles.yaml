@@ -34,6 +34,9 @@ metadata:
   name: app-ci-cd-role
   namespace: monitoring
 rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "create", "patch"]
   - apiGroups: ["bitnami.com"]
     resources: ["sealedsecrets"]
     verbs: ["get", "create", "patch"]
