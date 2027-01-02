@@ -19,7 +19,7 @@ func NewGinContext(t *testing.T, cookie *http.Cookie) *gin.Context {
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req := httptest.NewRequest("", "/", nil)
 	if cookie != nil {
 		req.AddCookie(cookie)
 	}

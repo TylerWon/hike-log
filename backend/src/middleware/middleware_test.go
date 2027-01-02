@@ -113,51 +113,51 @@ func (suite *middlewareTestSuite) TestCORS_HandlesPreflightRequest() {
 
 func (suite *middlewareTestSuite) TestLogRequest_DoesNotLogHealthProbeRequests() {
 	buf := testutils.CaptureLogs(suite.T())
-	// Use a router for LogRequest tests as it uses context.FullPath() which only returns a value when a router has a
-	// matched route
-	router := testutils.NewTestRouter(suite.T(), suite.middleware.LogRequest)
 
-	testutils.SendRequest(suite.T(), router, "GET", "/health", nil)
+	c := testutils.NewGinContext(suite.T(), nil)
+	c.Request.URL.Path = "/health"
+	c.Status(200)
+
+	suite.middleware.LogRequest(c)
 
 	suite.Require().Empty(strings.TrimSpace(buf.String()))
 }
 
 func (suite *middlewareTestSuite) TestLogRequest_LogsRequest() {
 	buf := testutils.CaptureLogs(suite.T())
-	router := testutils.NewTestRouter(suite.T(), suite.middleware.LogRequest)
 
-	testutils.SendRequest(suite.T(), router, "GET", "/ok", nil)
+	c := testutils.NewGinContext(suite.T(), nil)
+	c.Request.Method = "GET"
+	c.Request.URL.Path = "/ok"
+	c.Status(200)
+
+	suite.middleware.LogRequest(c)
 
 	lines := testutils.ParseLogs(suite.T(), buf)
 	suite.Require().Len(lines, 1)
 	line := lines[0]
 	suite.Require().Equal("Request handled", line["msg"])
 	suite.Require().Equal("INFO", line["level"])
-	suite.Require().Equal("GET", line["method"])
-	suite.Require().Equal("/ok", line["path"])
-	suite.Require().Equal(float64(http.StatusOK), line["status"])
+	suite.Require().Equal(c.Request.Method, line["method"])
+	suite.Require().Equal(c.Request.URL.Path, line["path"])
+	suite.Require().Equal(float64(c.Writer.Status()), line["status"])
 	suite.Require().Equal(0.0, line["response_bytes"])
 	suite.Require().Contains(line, "latency_ms")
 }
 
-func (suite *middlewareTestSuite) TestLogRequest_LogsFixedPathForUnmatchedRoutes() {
-	buf := testutils.CaptureLogs(suite.T())
-	router := testutils.NewTestRouter(suite.T(), suite.middleware.LogRequest)
-
-	testutils.SendRequest(suite.T(), router, "GET", "/notfound", nil)
-
-	lines := testutils.ParseLogs(suite.T(), buf)
-	suite.Require().Len(lines, 1)
-	suite.Require().Equal("unmatched", lines[0]["path"])
-}
-
 func (suite *middlewareTestSuite) TestLogRequest_SetsLogLevelByResponseStatus() {
 	buf := testutils.CaptureLogs(suite.T())
-	router := testutils.NewTestRouter(suite.T(), suite.middleware.LogRequest)
 
-	testutils.SendRequest(suite.T(), router, "GET", "/ok", nil)   // INFO level
-	testutils.SendRequest(suite.T(), router, "GET", "/bad", nil)  // WARN level
-	testutils.SendRequest(suite.T(), router, "GET", "/fail", nil) // ERROR level
+	c := testutils.NewGinContext(suite.T(), nil)
+
+	c.Status(200)
+	suite.middleware.LogRequest(c)
+
+	c.Status(400)
+	suite.middleware.LogRequest(c)
+
+	c.Status(500)
+	suite.middleware.LogRequest(c)
 
 	lines := testutils.ParseLogs(suite.T(), buf)
 	suite.Require().Len(lines, 3)
@@ -198,28 +198,34 @@ func (suite *middlewareTestSuite) TestRateLimit_AllowsWhenUnderLimitDisallowsWhe
 }
 
 func (suite *middlewareTestSuite) TestRecordResponseStatus_RecordsMetric() {
-	// Use a router for RecordResponseStatus tests as it uses context.FullPath() which only returns a value when a
-	// router has a matched route
-	router := testutils.NewTestRouter(suite.T(), suite.middleware.RecordResponseStatus)
+	c := testutils.NewGinContext(suite.T(), nil)
+	c.Request.URL.Path = "/test"
 
-	testutils.SendRequest(suite.T(), router, "GET", "/ok", nil)
-	testutils.SendRequest(suite.T(), router, "GET", "/ok", nil)
-	testutils.SendRequest(suite.T(), router, "GET", "/notfound", nil)
-	testutils.SendRequest(suite.T(), router, "GET", "/fail", nil)
+	c.Status(200)
+	suite.middleware.RecordResponseStatus(c)
+	suite.Require().Equal(1.0, suite.getResponseCount("200"))
 
-	suite.Require().Equal(2.0, suite.getResponseCount("200"))
+	c.Status(404)
+	suite.middleware.RecordResponseStatus(c)
 	suite.Require().Equal(1.0, suite.getResponseCount("404"))
+
+	c.Status(500)
+	suite.middleware.RecordResponseStatus(c)
 	suite.Require().Equal(1.0, suite.getResponseCount("500"))
 }
 
 func (suite *middlewareTestSuite) TestRecordResponseStatus_DoesNotRecordHealthProbeResponses() {
-	router := testutils.NewTestRouter(suite.T(), suite.middleware.RecordResponseStatus)
+	c := testutils.NewGinContext(suite.T(), nil)
 
-	testutils.SendRequest(suite.T(), router, "GET", "/health", nil)
-	testutils.SendRequest(suite.T(), router, "GET", "/notfound", nil)
+	c.Request.URL.Path = "/test"
+	c.Status(200)
+	suite.middleware.RecordResponseStatus(c)
+	suite.Require().Equal(1.0, suite.getResponseCount("200"))
 
-	suite.Require().Equal(0.0, suite.getResponseCount("200"))
-	suite.Require().Equal(1.0, suite.getResponseCount("404"))
+	c.Request.URL.Path = "/health"
+	c.Status(200)
+	suite.middleware.RecordResponseStatus(c)
+	suite.Require().Equal(1.0, suite.getResponseCount("200"))
 }
 
 func (suite *middlewareTestSuite) TestRecovery_Returns500AndLogsError() {

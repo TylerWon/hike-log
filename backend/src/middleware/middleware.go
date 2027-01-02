@@ -107,7 +107,7 @@ func (m *Middleware) CORS(c *gin.Context) {
 /*
 Middleware that logs one structured line for every completed request.
 
-Logs the method, path pattern, status, latency and response size. Health probe requests are not logged. Register this
+Logs the method, path, status, latency and response size. Health probe requests are not logged. Register this
 after Middleware.AssignRequestID() so the line includes the request ID, and before Middleware.Recovery() so panics
 recovered into 500 responses are logged with status 500.
 */
@@ -116,14 +116,9 @@ func (m *Middleware) LogRequest(c *gin.Context) {
 
 	c.Next()
 
-	path := c.FullPath()
+	path := c.Request.URL.Path
 	if _, ok := probePaths[path]; ok {
 		return
-	}
-	// FullPath() is empty when no route matched (ex. a 404). Use a fixed value so these requests can be found in the
-	// logs.
-	if path == "" {
-		path = "unmatched"
 	}
 
 	status := c.Writer.Status()
@@ -181,7 +176,7 @@ that panics recovered into 500 responses are counted.
 func (m *Middleware) RecordResponseStatus(c *gin.Context) {
 	c.Next()
 
-	path := c.FullPath()
+	path := c.Request.URL.Path
 	if _, ok := probePaths[path]; ok {
 		return
 	}
